@@ -391,6 +391,21 @@ export default function App() {
     rounds = <RoundDots total={n} done={done} current={session.kind === "focus" ? done : -1} />;
   }
 
+  // What the task list and mode switch show for timers set aside.
+  const parkedTasks = {};
+  const pausedModes = [];
+  for (const { session: s, clock: c } of Object.values(parked)) {
+    if (s.mode === "task") {
+      parkedTasks[s.taskId] = {
+        status: c.status,
+        durationMs: s.minutes * 60000,
+        remainingMs: c.remainingMs,
+        endAt: null,
+        seconds: Math.ceil(c.remainingMs / 1000),
+      };
+    } else if (c.status === "paused") pausedModes.push(s.mode);
+  }
+
   const durationMs = sessionMs(session, settings.duration);
   // Include the run in progress so the total grows while the timer runs.
   const liveFocusMs =
@@ -429,7 +444,7 @@ export default function App() {
       <main className="layout">
         <section className="stage" data-tone={tone} aria-label="Timer">
           <div className="stage__head enter" style={{ "--i": 1 }}>
-            <ModeSwitch value={session.mode} onChange={selectMode} />
+            <ModeSwitch value={session.mode} onChange={selectMode} paused={pausedModes} />
             {activeTask ? (
               <div key="task" className="now-task">
                 <p className="now-task__text">
@@ -519,6 +534,7 @@ export default function App() {
               tasks={tasks}
               activeId={activeTask?.id}
               clock={clock}
+              parked={parkedTasks}
               onAdd={addTask}
               onStart={startTask}
               onToggleDone={toggleDone}

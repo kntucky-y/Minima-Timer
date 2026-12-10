@@ -801,6 +801,25 @@
   color: var(--text);
 }
 
+/* Marks a mode holding a paused timer. */
+.modes__dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--focus);
+  animation: dot-in 300ms var(--ease);
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
 .modes__option:has(input:checked) {
   color: var(--text);
   font-weight: 600;
@@ -1340,6 +1359,10 @@
 
 .task__progress-bar[data-running] {
   animation: drain linear forwards;
+}
+
+.task[data-parked] .task__progress-bar {
+  opacity: 0.5;
 }
 
 @keyframes drain {

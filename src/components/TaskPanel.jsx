@@ -45,14 +45,24 @@ function ProgressBar({ running, from, remainingMs, seconds }) {
   );
 }
 
-function TaskRow({ task, index, active, clock, onStart, onToggleDone, onDelete }) {
+function TaskRow({ task, index, active, clock, parked, onStart, onToggleDone, onDelete }) {
   const running = active && clock.status === "running";
+  // A task switched away from keeps its time; show it as the row's state.
+  const shown = active ? clock : parked;
   let meta = `${task.minutes} min`;
-  if (active && clock.status === "finished") meta = "Time's up";
-  else if (active) meta = `${formatClock(clock.seconds)} left${clock.status === "paused" ? " · paused" : ""}`;
+  if (shown?.status === "finished") meta = "Time's up";
+  else if (shown?.status === "paused" || active) {
+    meta = `${formatClock(shown.seconds)} left${shown.status === "paused" ? " · paused" : ""}`;
+  }
 
   return (
-    <li className="task" data-active={active || undefined} data-done={task.done || undefined} style={{ "--i": index }}>
+    <li
+      className="task"
+      data-active={active || undefined}
+      data-parked={(!active && parked?.status === "paused") || undefined}
+      data-done={task.done || undefined}
+      style={{ "--i": index }}
+    >
       <button
         type="button"
         className="task__check"
@@ -72,8 +82,14 @@ function TaskRow({ task, index, active, clock, onStart, onToggleDone, onDelete }
           type="button"
           className="task__btn task__btn--play"
           onClick={() => onStart(task)}
-          aria-label={running ? `Pause “${task.title}”` : `Start timer for “${task.title}”`}
-          title={running ? "Pause" : "Start timer"}
+          aria-label={
+            running
+              ? `Pause “${task.title}”`
+              : shown?.status === "paused"
+                ? `Resume “${task.title}”`
+                : `Start timer for “${task.title}”`
+          }
+          title={running ? "Pause" : shown?.status === "paused" ? "Resume" : "Start timer"}
         >
           {running ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
         </button>
@@ -87,12 +103,22 @@ function TaskRow({ task, index, active, clock, onStart, onToggleDone, onDelete }
       >
         <TrashIcon size={16} />
       </button>
-      {active && <RowProgress clock={clock} />}
+      {(active || parked?.status === "paused") && <RowProgress clock={shown} />}
     </li>
   );
 }
 
-export default function TaskPanel({ tasks, activeId, clock, onAdd, onStart, onToggleDone, onDelete, onClearDone }) {
+export default function TaskPanel({
+  tasks,
+  activeId,
+  clock,
+  parked = {},
+  onAdd,
+  onStart,
+  onToggleDone,
+  onDelete,
+  onClearDone,
+}) {
   // A half-typed task and the last time limit used both survive a reload,
   // so a run of similar tasks only needs the title each time.
   const [title, setTitle] = usePersistentState("minima:task-draft", "", sanitizeDraft);
@@ -165,6 +191,7 @@ export default function TaskPanel({ tasks, activeId, clock, onAdd, onStart, onTo
               index={index}
               active={task.id === activeId}
               clock={clock}
+              parked={parked[task.id]}
               onStart={onStart}
               onToggleDone={onToggleDone}
               onDelete={onDelete}
