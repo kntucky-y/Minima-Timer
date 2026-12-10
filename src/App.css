@@ -1137,3 +1137,61 @@
     animation: none;
   }
 }
+
+/* ---------- Today ---------- */
+
+.today__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s4) var(--s5);
+}
+
+.today__hero {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.today__hero dd {
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.today__small {
+  display: flex;
+  flex-direction: column-reverse;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+
+.today__small dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.today dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* ---------- Scroll reveal ---------- */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 700ms var(--ease) var(--delay, 0ms),
+    transform 700ms var(--ease) var(--delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}

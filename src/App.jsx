@@ -3,12 +3,15 @@ import { createBellSound } from "./bellSound";
 import { createTimer } from "./lib/timer";
 import { durationToMs, formatClock } from "./lib/time";
 import { usePersistentState } from "./lib/storage";
+import { addStats, emptyStats, sanitizeStats } from "./lib/stats";
 import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
 import Dial from "./components/Dial";
 import Controls from "./components/Controls";
 import DurationInput from "./components/DurationInput";
 import ModeSwitch from "./components/ModeSwitch";
+import Reveal from "./components/Reveal";
 import TaskPanel from "./components/TaskPanel";
+import TodayCard from "./components/TodayCard";
 import ThemeToggle from "./components/ThemeToggle";
 import Toast from "./components/Toast";
 import { SkipIcon } from "./components/Icons";
@@ -83,12 +86,15 @@ export default function App() {
   const [bell] = useState(createBellSound);
   const [toast, setToast] = useState(null);
   const [tasks, setTasks] = usePersistentState("minima:tasks", [], sanitizeTasks);
+  const [stats, setStats] = usePersistentState("minima:stats", emptyStats, sanitizeStats);
 
   const clock = useSyncExternalStore(timer.subscribe, timer.getState);
   const { status } = clock;
   const technique = TECHNIQUES[session.mode] ?? null;
   const activeTask = session.mode === "task" ? tasks.find((t) => t.id === session.taskId) : null;
   const tone = session.kind === "short" || session.kind === "long" ? "rest" : "focus";
+  // Focus, custom and task time all count as focused time; breaks don't.
+  const isFocusTime = tone === "focus";
 
   const showToast = (next) => setToast({ id: ++toastSeq, ...next });
 
@@ -102,7 +108,10 @@ export default function App() {
   // Leaving a task timer returns to whichever technique was on before it.
   const leaveTask = () => goTo(session.returnTo ?? freshSession(settings.mode));
 
-  const setDone = (task, done) => setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, done } : t)));
+  const setDone = (task, done) => {
+    if (task.done !== done) setStats((s) => addStats(s, { tasksDone: done ? 1 : -1 }));
+    setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, done } : t)));
+  };
 
   const finishTask = (task) => {
     const spare = clock.status === "finished" ? 0 : timer.getState().seconds;
@@ -143,6 +152,7 @@ export default function App() {
       showToast({ message: "Time's up." });
       return;
     }
+    if (session.kind === "focus") setStats((s) => addStats(s, { rounds: 1 }));
     const next = nextPhase(technique, session);
     goTo(next, { autoStart: settings.autoStart });
     showToast({
@@ -154,8 +164,14 @@ export default function App() {
     });
   });
 
+  // The timer reports each run as it ends (pause, skip, finish or switch),
+  // before the session changes, so the time lands on the phase it belongs to.
+  const handleRun = useEffectEvent((ms) => {
+    if (isFocusTime) setStats((s) => addStats(s, { focusMs: ms }));
+  });
+
   useEffect(() => {
-    timer.setHandlers({ onComplete: () => handleComplete() });
+    timer.setHandlers({ onComplete: () => handleComplete(), onRun: (ms) => handleRun(ms) });
     const onVisible = () => timer.sync();
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -220,6 +236,9 @@ export default function App() {
   }
 
   const durationMs = sessionMs(session, settings.duration);
+  // Include the run in progress so the total grows while the timer runs.
+  const liveFocusMs =
+    stats.focusMs + (isFocusTime && status === "running" ? Math.max(0, clock.remainingMs - clock.seconds * 1000) : 0);
 
   return (
     <div className="app">
@@ -315,17 +334,22 @@ export default function App() {
           </div>
         </section>
 
-        <aside className="side enter" style={{ "--i": 3 }}>
-          <TaskPanel
-            tasks={tasks}
-            activeId={activeTask?.id}
-            clock={clock}
-            onAdd={addTask}
-            onStart={startTask}
-            onToggleDone={toggleDone}
-            onDelete={deleteTask}
-            onClearDone={() => setTasks((list) => list.filter((t) => !t.done))}
-          />
+        <aside className="side">
+          <Reveal delay={240}>
+            <TaskPanel
+              tasks={tasks}
+              activeId={activeTask?.id}
+              clock={clock}
+              onAdd={addTask}
+              onStart={startTask}
+              onToggleDone={toggleDone}
+              onDelete={deleteTask}
+              onClearDone={() => setTasks((list) => list.filter((t) => !t.done))}
+            />
+          </Reveal>
+          <Reveal delay={340}>
+            <TodayCard focusMs={liveFocusMs} rounds={stats.rounds} tasksDone={stats.tasksDone} />
+          </Reveal>
         </aside>
       </main>
 

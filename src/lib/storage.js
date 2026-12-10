@@ -21,8 +21,9 @@ export function saveJSON(key, value) {
 // it may come from an older version of the app or be edited by hand.
 export function usePersistentState(key, fallback, sanitize) {
   const [value, setValue] = useState(() => {
+    const initial = typeof fallback === "function" ? fallback() : fallback;
     const stored = loadJSON(key);
-    return stored == null ? fallback : sanitize(stored, fallback);
+    return stored == null ? initial : sanitize(stored, initial);
   });
 
   useEffect(() => {
