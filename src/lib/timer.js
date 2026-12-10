@@ -49,10 +49,13 @@ export function createTimer() {
   }
 
   function finish() {
+    // How long after its end the run is noticed: large when the page was
+    // closed or the device slept through it.
+    const lateMs = Math.max(0, Date.now() - state.endAt);
     clearTimers();
     endRun(0);
     emit({ ...state, status: "finished", remainingMs: 0, endAt: null, seconds: 0 });
-    handlers.onComplete?.();
+    handlers.onComplete?.({ lateMs });
   }
 
   function stopRun() {
@@ -85,6 +88,25 @@ export function createTimer() {
     const ms = Math.max(0, Math.round(durationMs));
     emit({ status: "idle", durationMs: ms, remainingMs: ms, endAt: null, seconds: secondsOf(ms) });
     if (autoStart) start();
+  }
+
+  // Pick up a timer saved before the page closed. A run that ended meanwhile
+  // stays "running" until `sync` finishes it, which has to wait until the
+  // handlers are set so its time and completion are still reported.
+  function restore({ status, durationMs, remainingMs, endAt }) {
+    clearTimers();
+    if (status === "running") {
+      const left = endAt - Date.now();
+      emit({ status, durationMs, remainingMs, endAt, seconds: secondsOf(Math.max(0, left)) });
+      if (left > 0) {
+        scheduleTick();
+        doneId = setTimeout(finish, left);
+      }
+    } else if (status === "paused" || status === "finished") {
+      emit({ status, durationMs, remainingMs, endAt: null, seconds: secondsOf(remainingMs) });
+    } else {
+      load(durationMs);
+    }
   }
 
   function pause() {
@@ -123,6 +145,7 @@ export function createTimer() {
       handlers = next;
     },
     load,
+    restore,
     start,
     pause,
     reset,
