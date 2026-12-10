@@ -18,6 +18,7 @@ import { SkipIcon } from "./components/Icons";
 import "./App.css";
 
 const DEFAULT_SETTINGS = { mode: "pomodoro", autoStart: false, duration: { h: "", m: "25", s: "" } };
+const BASE_TITLE = "Minima-Timer";
 const endTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 function sanitizeSettings(raw, fallback) {
@@ -220,6 +221,14 @@ export default function App() {
   if (technique) label = phaseName(technique, session.kind);
   else if (status === "finished") label = "Time's up";
   else if (activeTask) label = "Task";
+
+  // Keep the countdown visible from other tabs while studying elsewhere.
+  useEffect(() => {
+    if (status === "running") document.title = `${formatClock(clock.seconds)} · ${label}`;
+    else if (status === "paused") document.title = `Paused ${formatClock(clock.seconds)} · ${label}`;
+    else if (status === "finished") document.title = `Time's up · ${BASE_TITLE}`;
+    else document.title = BASE_TITLE;
+  }, [status, clock.seconds, label]);
 
   let sublabel = null;
   if (status === "running") sublabel = `Ends ${endTimeFormat.format(clock.endAt)}`;
