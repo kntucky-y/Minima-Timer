@@ -51,3 +51,16 @@ export const ResetIcon = (props) => (
     <path d="M4 4.5v4h4" />
   </Icon>
 );
+
+export const SkipIcon = (props) => (
+  <Icon {...props}>
+    <path d="M6 5.5v13l9-6.5-9-6.5Z" fill="currentColor" stroke="none" />
+    <path d="M18 5v14" />
+  </Icon>
+);
+
+export const CloseIcon = (props) => (
+  <Icon {...props}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+);
