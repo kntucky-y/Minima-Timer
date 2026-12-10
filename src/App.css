@@ -801,13 +801,18 @@
   color: var(--text);
 }
 
-/* Marks a mode holding a paused timer. */
+.modes__name {
+  position: relative;
+}
+
+/* Marks a mode holding a paused timer, just past the name's top corner so
+   it never reads as punctuation. */
 .modes__dot {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 6px;
-  height: 6px;
+  top: -4px;
+  left: 100%;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: var(--focus);
   animation: dot-in 300ms var(--ease);

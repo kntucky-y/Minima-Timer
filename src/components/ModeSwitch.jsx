@@ -24,13 +24,15 @@ export default function ModeSwitch({ value, onChange, paused = [] }) {
             checked={value === mode.id}
             onChange={() => onChange(mode.id)}
           />
-          <span>{mode.name}</span>
-          {paused.includes(mode.id) && value !== mode.id && (
-            <>
-              <span className="modes__dot" aria-hidden="true" />
-              <span className="sr-only">, paused</span>
-            </>
-          )}
+          <span className="modes__name">
+            {mode.name}
+            {paused.includes(mode.id) && value !== mode.id && (
+              <>
+                <span className="modes__dot" aria-hidden="true" />
+                <span className="sr-only">, paused</span>
+              </>
+            )}
+          </span>
         </label>
       ))}
     </div>
