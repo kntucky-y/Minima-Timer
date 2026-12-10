@@ -105,7 +105,7 @@ export default function TaskPanel({ tasks, activeId, clock, onAdd, onStart, onTo
         <input
           id={`${id}-title`}
           className="field task-form__title"
-          placeholder="What are you working on?"
+          placeholder="Add a task"
           value={title}
           maxLength={MAX_TITLE}
           autoComplete="off"
