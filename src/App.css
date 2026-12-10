@@ -57,6 +57,39 @@
 .brand__mark {
   width: 24px;
   height: 24px;
+  animation: mark-spin 900ms var(--ease) backwards;
+  transition: transform 500ms var(--ease);
+}
+
+.brand:hover .brand__mark {
+  transform: rotate(90deg);
+}
+
+/* Letters rise in one after another on load. */
+.brand__word {
+  display: inline-flex;
+  overflow: hidden;
+  padding-bottom: 2px;
+}
+
+.brand__word span {
+  display: inline-block;
+  animation: letter-rise 700ms var(--ease) backwards;
+  animation-delay: calc(150ms + var(--i) * 35ms);
+}
+
+@keyframes letter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(80%);
+  }
+}
+
+@keyframes mark-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-140deg) scale(0.6);
+  }
 }
 
 .brand__track,

@@ -19,6 +19,7 @@ import "./App.css";
 
 const DEFAULT_SETTINGS = { mode: "pomodoro", autoStart: false, sound: true, duration: { h: "", m: "25", s: "" } };
 const BASE_TITLE = "Minima-Timer";
+const WORDMARK = "minima-timer";
 const endTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 function sanitizeSettings(raw, fallback) {
@@ -269,7 +270,13 @@ export default function App() {
       <header className="topbar enter" style={{ "--i": 0 }}>
         <a className="brand" href="/" aria-label="Minima Timer home">
           <BrandMark />
-          <span>minima</span>
+          <span className="brand__word" aria-hidden="true">
+            {WORDMARK.split("").map((char, i) => (
+              <span key={i} style={{ "--i": i }}>
+                {char}
+              </span>
+            ))}
+          </span>
         </a>
         <div className="topbar__actions">
           <button
