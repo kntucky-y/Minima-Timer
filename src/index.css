@@ -5,6 +5,8 @@
   --bg: #f3f5f1;
   --surface: #ffffff;
   --surface-2: #eaeee8;
+  /* Controls that sit on top of --surface-2, like the selected mode. */
+  --raised: #ffffff;
   --text: #17201b;
   --muted: #5c6660;
   --border: #dde3db;
@@ -52,6 +54,7 @@
   --bg: #141716;
   --surface: #1b1f1d;
   --surface-2: #232825;
+  --raised: #313834;
   --text: #eceeea;
   --muted: #9ea7a1;
   --border: #2d3430;

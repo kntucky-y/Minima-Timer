@@ -520,9 +520,8 @@
   left: var(--s1);
   width: calc((100% - var(--s2)) / var(--count));
   border-radius: var(--r-sm);
-  background: var(--surface);
+  background: var(--raised);
   box-shadow: var(--shadow);
-  border: 1px solid var(--border);
   transform: translateX(calc(var(--index) * 100%));
   transition:
     transform 420ms var(--ease),
@@ -639,9 +638,10 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  transition: transform 250ms var(--ease);
+  background: var(--muted);
+  transition:
+    transform 250ms var(--ease),
+    background-color 250ms var(--ease);
 }
 
 .switch[aria-checked="true"] .switch__track {
@@ -650,6 +650,7 @@
 }
 
 .switch[aria-checked="true"] .switch__thumb {
+  background: var(--surface);
   transform: translateX(16px);
 }
 
