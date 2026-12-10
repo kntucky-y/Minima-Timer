@@ -28,3 +28,9 @@ export function formatDuration(ms) {
   const m = totalMinutes % 60;
   return h > 0 ? `${h}h ${pad(m)}m` : `${m}m`;
 }
+
+// Hours, minutes and seconds as typed into the custom fields.
+export function durationToMs({ h, m, s }) {
+  const n = (v) => parseInt(v || "0", 10) || 0;
+  return (n(h) * 3600 + n(m) * 60 + n(s)) * 1000;
+}

@@ -1,7 +1,82 @@
-/* Import Inter font for better typography */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Design tokens. Components only use these, so both themes switch together. */
+:root {
+  color-scheme: light;
 
-/* CSS Reset and Base Styles */
+  --bg: #f3f5f1;
+  --surface: #ffffff;
+  --surface-2: #eaeee8;
+  --text: #17201b;
+  --muted: #5c6660;
+  --border: #dde3db;
+  --danger: #a8483f;
+  --danger-wash: #f7e1dd;
+
+  /* Focus phases: soft sage. "Ink" is for rings and outlines (3:1 or more on
+     --bg), "fill" for buttons, "wash" for quiet highlights. */
+  --focus: #3f7d5f;
+  --focus-fill: #c9e6d4;
+  --focus-wash: #e4f1e8;
+  /* Breaks: soft sky. */
+  --rest: #3d7399;
+  --rest-fill: #cfe3f3;
+  --rest-wash: #e3eef7;
+  --on-fill: #17201b;
+
+  --shadow: 0 1px 2px rgb(23 32 27 / 0.05), 0 8px 24px rgb(23 32 27 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(23 32 27 / 0.06), 0 12px 28px rgb(23 32 27 / 0.1);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Radii scale with the element: inputs and chips small, cards large. */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 24px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  --accent: var(--focus);
+  --accent-fill: var(--focus-fill);
+  --accent-wash: var(--focus-wash);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #141716;
+  --surface: #1b1f1d;
+  --surface-2: #232825;
+  --text: #eceeea;
+  --muted: #9ea7a1;
+  --border: #2d3430;
+  --danger: #e2a39b;
+  --danger-wash: #3a2624;
+
+  --focus: #93c7a8;
+  --focus-fill: #8dbf9f;
+  --focus-wash: #1f2c25;
+  --rest: #93bcd9;
+  --rest-fill: #8fb6d2;
+  --rest-wash: #1f2a33;
+  --on-fill: #141716;
+
+  /* Shadows barely show on charcoal; depth comes from surfaces and borders. */
+  --shadow: none;
+  --shadow-lift: none;
+}
+
+[data-tone="rest"] {
+  --accent: var(--rest);
+  --accent-fill: var(--rest-fill);
+  --accent-wash: var(--rest-wash);
+}
+
 *,
 *::before,
 *::after {
@@ -13,52 +88,54 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.6;
-  font-weight: 400;
-  color: #f8fafc;
-  background: #0f172a;
-  
-  /* Modern text rendering */
-  text-rendering: optimizeLegibility;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-optical-sizing: auto;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'calt' 1;
-  
-  /* Mobile optimizations */
   -webkit-tap-highlight-color: transparent;
-  -webkit-overflow-scrolling: touch;
 }
 
-/* Remove default button styles */
-button {
+button,
+input {
+  font: inherit;
+  color: inherit;
   border: none;
   background: none;
-  font-family: inherit;
+}
+
+button {
   cursor: pointer;
 }
 
-/* Remove default input styles */
-input {
-  border: none;
-  background: none;
-  font-family: inherit;
-}
-
-input:focus {
-  outline: none;
-}
-
-/* Improve focus indicators for accessibility */
 :focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Smooth animations for reduced motion users */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Theme switches cross-fade through the View Transitions API where available. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -69,4 +146,3 @@ input:focus {
     scroll-behavior: auto !important;
   }
 }
-

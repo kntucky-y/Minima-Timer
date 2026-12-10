@@ -1,236 +1,225 @@
-:root {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-feature-settings: 'cv11', 'ss01';
-  font-variation-settings: 'opsz' 32;
-}
+/* ---------- Layout ---------- */
 
-/* Dark Theme */
-.theme-dark {
-  --bg-primary: #000000;
-  --bg-secondary: #111111;
-  --bg-tertiary: #1a1a1a;
-  --text-primary: #ffffff;
-  --text-secondary: #ffffff;
-  --text-muted: #ffffff;
-  --progress-bg: rgba(255, 255, 255, 0.1);
-  --progress-fill: #ffffff;
-  --border-color: rgba(255, 255, 255, 0.2);
-  --button-bg: rgba(255, 255, 255, 0.1);
-  --button-hover: rgba(255, 255, 255, 0.2);
-}
-
-/* Light Theme */
-.theme-light {
-  --bg-primary: #f8fafc;
-  --bg-secondary: #ffffff;
-  --bg-tertiary: #f1f5f9;
-  --text-primary: #000000;
-  --text-secondary: #000000;
-  --text-muted: #000000;
-  --progress-bg: rgba(0, 0, 0, 0.1);
-  --progress-fill: #000000;
-  --border-color: rgba(0, 0, 0, 0.2);
-  --button-bg: rgba(0, 0, 0, 0.1);
-  --button-hover: rgba(0, 0, 0, 0.2);
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  height: 100%;
-}
-
-body,
-#root {
-  min-height: 100%;
-  height: auto;
-}
-
-body {
-  font-size: 16px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Main Layout */
 .app {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  padding: 1rem;
-  padding-top: 2rem;
-  transition: all 0.3s ease;
-  display: block;
-  width: 100%;
-  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-@media (max-width: 768px) {
-  .app {
-    padding: 0.5rem;
-    padding-top: 1rem;
-    padding-bottom: 3rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .app {
-    padding: 0.3rem;
-    padding-top: 0.8rem;
-    padding-bottom: 4rem;
-  }
-}
-
-.timer-container {
-  max-width: 1200px;
-  width: 100%;
+.topbar {
+  max-width: 1120px;
   margin: 0 auto;
+  padding: var(--s4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.layout {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--s2) var(--s4) var(--s7);
+  display: grid;
+  gap: var(--s6);
+}
+
+.stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2rem;
-  padding-bottom: 2rem;
+  gap: var(--s5);
+  min-width: 0;
 }
 
-@media (max-width: 768px) {
-  .timer-container {
-    gap: 1.5rem;
-    padding-bottom: 2rem;
+@media (min-width: 768px) {
+  .topbar {
+    padding: var(--s5) var(--s6);
+  }
+
+  .layout {
+    padding: var(--s4) var(--s6) var(--s7);
   }
 }
 
-@media (max-width: 480px) {
-  .timer-container {
-    gap: 1.2rem;
-    padding-bottom: 2rem;
-  }
-}
+/* ---------- Header ---------- */
 
-.theme-controls {
-  display: flex;
-  gap: 1rem;
-  background: var(--bg-secondary);
-  padding: 0.5rem;
-  border-radius: 50px;
-  border: 1px solid var(--border-color);
-  margin-bottom: 0.5rem;
-}
-
-.theme-btn {
-  padding: 0.5rem 1.5rem;
-  background: transparent;
-  border: none;
-  border-radius: 25px;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.theme-btn:hover {
-  background: var(--button-hover);
-  color: var(--text-primary);
-}
-
-.theme-btn.active {
-  background: var(--button-bg);
-  color: var(--text-primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-/* Time Input Styles */
-.time-inputs {
-  display: flex;
+.brand {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 3rem;
-  margin: 1rem 0;
+  gap: var(--s2);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  border-radius: var(--r-sm);
 }
 
-.time-input {
+.brand__mark {
+  width: 24px;
+  height: 24px;
+}
+
+.brand__track,
+.brand__arc {
+  fill: none;
+  stroke-width: 3;
+}
+
+.brand__track {
+  stroke: var(--border);
+}
+
+.brand__arc {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 75 100;
+  stroke-dashoffset: -25;
+}
+
+.brand__knob {
+  fill: var(--accent);
+}
+
+.topbar__actions {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
+  gap: var(--s2);
 }
 
-.time-field {
-  width: 80px;
-  height: 60px;
-  padding: 0;
-  border: 2px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 1.5rem;
-  font-weight: 600;
-  text-align: center;
-  outline: none;
-  transition: all 0.2s ease;
-  appearance: textfield;
-  -webkit-tap-highlight-color: transparent;
+/* ---------- Buttons ---------- */
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition:
+    transform 200ms var(--ease),
+    background-color 200ms var(--ease),
+    color 200ms var(--ease),
+    box-shadow 200ms var(--ease);
 }
 
-@media (max-width: 768px) {
-  .time-field {
-    width: 70px;
-    height: 55px;
-    font-size: 1.3rem;
-  }
+.icon-btn--lg {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
 }
 
-@media (max-width: 480px) {
-  .time-field {
-    width: 60px;
-    height: 50px;
-    font-size: 1.2rem;
-  }
+.icon-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
-.time-field::-webkit-outer-spin-button,
-.time-field::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.icon-btn:active:not(:disabled) {
+  transform: translateY(0);
 }
 
-.time-field:focus {
-  border-color: var(--progress-fill);
-  box-shadow: 0 0 0 3px var(--progress-bg);
-  transform: scale(1.05);
-}
-
-.time-field:disabled {
-  opacity: 0.6;
+.icon-btn:disabled {
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-.time-field::placeholder {
-  color: var(--text-muted);
-  opacity: 0.7;
+.theme-toggle__icon {
+  display: inline-grid;
+  animation: icon-swap 360ms var(--ease);
 }
 
-.time-label {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+@keyframes icon-swap {
+  from {
+    opacity: 0;
+    transform: rotate(-60deg) scale(0.7);
+  }
 }
 
+.btn-primary {
+  min-width: 168px;
+  height: 56px;
+  padding: 0 var(--s6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  border-radius: var(--r-md);
+  background: var(--accent-fill);
+  color: var(--on-fill);
+  font-size: 1.125rem;
+  font-weight: 600;
+  transition:
+    transform 200ms var(--ease),
+    box-shadow 200ms var(--ease),
+    background-color 400ms var(--ease);
+}
 
-/* Dial */
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary__icon {
+  display: inline-grid;
+  animation: icon-pop 240ms var(--ease);
+}
+
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s4);
+  width: 100%;
+  max-width: 360px;
+}
+
+.controls__side {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.controls__side--start {
+  justify-content: flex-end;
+}
+
+/* ---------- Dial ---------- */
+
 .dial {
   position: relative;
-  width: min(320px, 86vw);
+  width: min(320px, calc(100vw - var(--s6)));
   aspect-ratio: 1;
 }
 
+/* The inner disc gives the digits a surface to sit on. */
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
 .dial__svg {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -244,56 +233,72 @@ body {
 }
 
 .dial__track {
-  stroke: var(--progress-bg);
+  stroke: var(--surface-2);
 }
 
 .dial__arc {
-  stroke: var(--progress-fill);
+  stroke: var(--accent);
   stroke-linecap: round;
+  transition: stroke 400ms var(--ease);
 }
 
 .dial__knob {
-  fill: var(--bg-primary);
-  stroke: var(--progress-fill);
+  fill: var(--bg);
+  stroke: var(--accent);
   stroke-width: 4;
+  transition: stroke 400ms var(--ease);
 }
 
 .dial__tick {
-  stroke: var(--progress-bg);
+  stroke: var(--border);
   stroke-width: 1.5;
   stroke-linecap: round;
 }
 
 .dial__tick--major {
-  stroke-width: 2.5;
+  stroke: var(--muted);
+  stroke-width: 2;
+  opacity: 0.55;
 }
 
 .dial__face {
   position: absolute;
-  inset: 0;
+  inset: 14%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--s1);
   text-align: center;
+  padding: var(--s4);
 }
 
-.dial__label,
+.dial__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--accent);
+  transition: color 400ms var(--ease);
+}
+
 .dial__sub {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+  font-size: 0.875rem;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .clock {
   font-size: clamp(3rem, 14vw, 4.25rem);
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
 }
 
 .clock--long {
-  font-size: clamp(2.4rem, 11vw, 3.4rem);
+  font-size: clamp(2.4rem, 11vw, 3.25rem);
 }
 
 .clock__digits {
@@ -303,32 +308,33 @@ body {
 /* Fixed-width cells stop the digits shifting as they change. */
 .digit {
   display: inline-block;
-  width: 0.62em;
+  width: 0.6em;
   overflow: hidden;
   text-align: center;
 }
 
 .digit__face {
   display: inline-block;
-  animation: digit-roll 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: digit-roll 360ms var(--ease);
 }
 
 .clock__sep {
   display: inline-block;
-  width: 0.3em;
+  width: 0.28em;
   text-align: center;
-  transform: translateY(-0.06em);
-}
-
-.dial[data-status='paused'] .clock__digits {
-  animation: paused-blink 1.6s ease-in-out infinite;
+  color: var(--muted);
+  transform: translateY(-0.05em);
 }
 
 @keyframes digit-roll {
   from {
     opacity: 0;
-    transform: translateY(-45%);
+    transform: translateY(-50%);
   }
+}
+
+.dial[data-status="paused"] .clock__digits {
+  animation: paused-blink 1.6s ease-in-out infinite;
 }
 
 @keyframes paused-blink {
@@ -337,214 +343,151 @@ body {
   }
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+/* A single soft beat when time is up. */
+.dial[data-status="finished"]::before {
+  animation: dial-beat 700ms var(--ease);
 }
 
-/* Button Controls */
-.timer-controls {
+@keyframes dial-beat {
+  40% {
+    transform: scale(1.04);
+  }
+}
+
+/* ---------- Custom duration ---------- */
+
+.duration {
   display: flex;
-  gap: 1.5rem;
-  margin-top: 1.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
 }
 
-.action-button {
-  position: relative;
-  padding: 0.75rem 1.5rem;
-  border: 2px solid var(--border-color);
-  border-radius: 50px;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 0.9rem;
+.duration__fields {
+  display: flex;
+  align-items: flex-start;
+}
+
+.duration__group {
+  display: flex;
+  align-items: flex-start;
+}
+
+.duration__sep {
+  width: var(--s4);
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+.duration__field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.duration__field input {
+  width: 72px;
+  height: 52px;
+  text-align: center;
+  font-size: 1.375rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  min-width: 100px;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  transition:
+    border-color 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.duration__field input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.duration__field input:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.duration__field input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
+.duration__field input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.duration__field label {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.chips {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: var(--s2);
 }
 
-.action-button:hover:not(:disabled) {
-  background: var(--button-hover);
-  border-color: var(--progress-fill);
+.chip {
+  height: 32px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+  color: var(--muted);
+  transition:
+    transform 200ms var(--ease),
+    background-color 200ms var(--ease),
+    color 200ms var(--ease),
+    border-color 200ms var(--ease);
+}
+
+.chip:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface);
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
 }
 
-.action-button:active:not(:disabled) {
-  transform: translateY(0);
+.chip[aria-pressed="true"] {
+  color: var(--on-fill);
+  background: var(--accent-fill);
+  border-color: transparent;
 }
 
-/* Primary Button */
-.action-button.primary {
-  background: var(--button-bg);
-  border-color: var(--progress-fill);
-}
-
-.action-button.primary:hover:not(:disabled) {
-  background: var(--progress-fill);
-  color: var(--bg-primary);
-}
-
-/* Button Content */
-.button-content {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  transition: all 0.2s ease;
-}
-
-/* Disabled State */
-.action-button:disabled {
+.chip:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-  transform: none !important;
-  box-shadow: none !important;
 }
 
-/* Enhanced Responsive Design */
+/* ---------- Entrance ---------- */
 
-/* Tablet and small desktop */
-@media (max-width: 1024px) {
-  .timer-container {
-    gap: 1.5rem;
-  }
-  
+.enter {
+  animation: rise 700ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
 }
 
-/* Mobile landscape and small tablets */
-@media (max-width: 768px) {
-  .timer-container {
-    gap: 1.2rem;
-  }
-  
-  .theme-controls {
-    margin-bottom: 0.3rem;
-  }
-  
-  .theme-btn {
-    padding: 0.4rem 1.2rem;
-    font-size: 0.85rem;
-  }
-  
-  
-  
-  .time-inputs {
-    gap: 1.8rem;
-    margin: 0.8rem 0;
-  }
-  
-  .timer-controls {
-    flex-direction: column;
-    width: 100%;
-    max-width: 320px;
-    gap: 1rem;
-  }
-  
-  .action-button {
-    width: 100%;
-    padding: 0.8rem 1.5rem;
-    min-width: auto;
-  }
-  
+.enter--dial {
+  animation-name: rise-dial;
 }
 
-/* Mobile portrait */
-@media (max-width: 480px) {
-  .theme-controls {
-    gap: 0.5rem;
-    padding: 0.4rem;
-    margin-bottom: 0.2rem;
-  }
-  
-  .theme-btn {
-    padding: 0.4rem 1rem;
-    font-size: 0.8rem;
-  }
-  
-  
-  
-  .time-inputs {
-    gap: 1.2rem;
-    margin: 0.6rem 0;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  
-  .time-input {
-    gap: 0.6rem;
-  }
-  
-  .time-label {
-    font-size: 0.75rem;
-  }
-  
-  .timer-controls {
-    gap: 0.8rem;
-    max-width: 280px;
-    margin-top: 1rem;
-  }
-  
-  .action-button {
-    padding: 0.75rem 1.2rem;
-    font-size: 0.85rem;
-  }
-  
-  
-}
-
-/* Extra small mobile devices */
-@media (max-width: 360px) {
-  
-  .time-inputs {
-    gap: 1rem;
-  }
-  
-  .timer-controls {
-    max-width: 260px;
-  }
-  
-  
-  .time-field {
-    width: 55px;
-    height: 45px;
-    font-size: 1.1rem;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
 
-/* Landscape orientation on mobile */
-@media (max-height: 500px) and (orientation: landscape) {
-  .app {
-    padding-top: 0.5rem;
-  }
-  
-  .timer-container {
-    gap: 0.8rem;
-  }
-  
-  
-  .time-inputs {
-    margin: 0.5rem 0;
-  }
-  
-  .timer-controls {
-    flex-direction: row;
-    max-width: none;
-    gap: 1rem;
-  }
-  
-  .action-button {
-    width: auto;
-    min-width: 100px;
+@keyframes rise-dial {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
   }
 }
-

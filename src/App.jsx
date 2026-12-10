@@ -1,52 +1,36 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { createBellSound } from "./bellSound";
 import { createTimer } from "./lib/timer";
+import { durationToMs } from "./lib/time";
 import Dial from "./components/Dial";
+import Controls from "./components/Controls";
+import DurationInput from "./components/DurationInput";
+import ThemeToggle from "./components/ThemeToggle";
 import "./App.css";
 
-function TimeInput({ label, value, onChange, disabled, placeholder = "00" }) {
+const INITIAL_DURATION = { h: "", m: "25", s: "" };
+const endTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
+function BrandMark() {
   return (
-    <div className="time-input">
-      <input
-        type="number"
-        min="0"
-        max={label === "Hours" ? "23" : "59"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className="time-field"
-      />
-      <label className="time-label">{label}</label>
-    </div>
+    <svg className="brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" className="brand__track" />
+      <circle cx="12" cy="12" r="9" className="brand__arc" pathLength="100" transform="rotate(-90 12 12)" />
+      <circle cx="12" cy="3" r="2.4" className="brand__knob" transform="rotate(90 12 12)" />
+    </svg>
   );
 }
-
-function ActionButton({ children, onClick, disabled, variant = "primary" }) {
-  return (
-    <button className={`action-button ${variant}`} onClick={onClick} disabled={disabled}>
-      <span className="button-content">{children}</span>
-    </button>
-  );
-}
-
-const toMs = (h, m, s) =>
-  (Math.max(0, parseInt(h || "0", 10) || 0) * 3600 +
-    Math.max(0, parseInt(m || "0", 10) || 0) * 60 +
-    Math.max(0, parseInt(s || "0", 10) || 0)) *
-  1000;
 
 export default function App() {
-  const [hours, setHours] = useState("");
-  const [minutes, setMinutes] = useState("");
-  const [seconds, setSeconds] = useState("");
-  const [theme, setTheme] = useState("dark");
-
-  const [timer] = useState(createTimer);
+  const [duration, setDuration] = useState(INITIAL_DURATION);
+  const [timer] = useState(() => {
+    const t = createTimer();
+    t.load(durationToMs(INITIAL_DURATION));
+    return t;
+  });
   const clock = useSyncExternalStore(timer.subscribe, timer.getState);
-  const isRunning = clock.status === "running";
-  const isPaused = clock.status === "paused";
-  const isEditable = clock.status === "idle" || clock.status === "finished";
+  const { status } = clock;
+  const isEditable = status === "idle" || status === "finished";
 
   const bellSoundRef = useRef(null);
 
@@ -73,76 +57,63 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [timer]);
 
-  // Editing the inputs previews the new duration on the dial straight away.
-  const updateInput = (setter, h, m, s) => (value) => {
-    setter(value);
-    if (isEditable) timer.load(toMs(h(value), m(value), s(value)));
-  };
-  const onHours = updateInput(setHours, (v) => v, () => minutes, () => seconds);
-  const onMinutes = updateInput(setMinutes, () => hours, (v) => v, () => seconds);
-  const onSeconds = updateInput(setSeconds, () => hours, () => minutes, (v) => v);
-
-  const inputMs = toMs(hours, minutes, seconds);
-
-  const handleStart = () => {
-    if (isRunning) return timer.pause();
-    if (isPaused) return timer.start();
-    if (inputMs <= 0) return;
-    timer.load(inputMs, { autoStart: true });
+  // Editing the duration previews it on the dial straight away.
+  const changeDuration = (next) => {
+    setDuration(next);
+    timer.load(durationToMs(next));
   };
 
-  const getButtonText = () => {
-    if (isRunning) return "Pause";
-    if (isPaused) return "Resume";
-    return "Start";
+  const durationMs = durationToMs(duration);
+
+  const toggle = () => {
+    if (status === "running") timer.pause();
+    else timer.start();
   };
+
+  let sublabel = null;
+  if (status === "running") sublabel = `Ends ${endTimeFormat.format(clock.endAt)}`;
+  else if (status === "paused") sublabel = "Paused";
 
   return (
-    <div className={`app theme-${theme}`}>
-      <div className="timer-container">
-        <div className="theme-controls">
-          <button
-            className={`theme-btn ${theme === "dark" ? "active" : ""}`}
-            onClick={() => setTheme("dark")}
-          >
-            Dark
-          </button>
-          <button
-            className={`theme-btn ${theme === "light" ? "active" : ""}`}
-            onClick={() => setTheme("light")}
-          >
-            Light
-          </button>
+    <div className="app">
+      <header className="topbar enter" style={{ "--i": 0 }}>
+        <a className="brand" href="/" aria-label="Minima Timer home">
+          <BrandMark />
+          <span>minima</span>
+        </a>
+        <div className="topbar__actions">
+          <ThemeToggle />
         </div>
+      </header>
 
-        <div className="time-inputs">
-          <TimeInput label="HOURS" value={hours} onChange={onHours} disabled={!isEditable} />
-          <TimeInput label="MINUTES" value={minutes} onChange={onMinutes} disabled={!isEditable} />
-          <TimeInput label="SECONDS" value={seconds} onChange={onSeconds} disabled={!isEditable} />
-        </div>
+      <main className="layout">
+        <section className="stage" data-tone="focus" aria-label="Timer">
+          <div className="enter enter--dial" style={{ "--i": 1 }}>
+            <Dial
+              status={status}
+              durationMs={clock.durationMs}
+              remainingMs={clock.remainingMs}
+              endAt={clock.endAt}
+              seconds={clock.seconds}
+              label={status === "finished" ? "Time's up" : "Timer"}
+              sublabel={sublabel}
+            />
+          </div>
 
-        <Dial
-          status={clock.status}
-          durationMs={clock.durationMs}
-          remainingMs={clock.remainingMs}
-          endAt={clock.endAt}
-          seconds={clock.seconds}
-          label={clock.status === "finished" ? "Done" : null}
-        />
+          <div className="enter" style={{ "--i": 2 }}>
+            <Controls
+              status={status}
+              canStart={durationMs > 0}
+              onToggle={toggle}
+              onReset={() => timer.reset()}
+            />
+          </div>
 
-        <div className="timer-controls">
-          <ActionButton onClick={handleStart} disabled={inputMs <= 0 && !isPaused && !isRunning}>
-            {getButtonText()}
-          </ActionButton>
-          <ActionButton
-            onClick={() => timer.load(inputMs)}
-            disabled={clock.status === "idle"}
-            variant="secondary"
-          >
-            Reset
-          </ActionButton>
-        </div>
-      </div>
+          <div className="enter" style={{ "--i": 3 }}>
+            <DurationInput value={duration} onChange={changeDuration} disabled={!isEditable} />
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
