@@ -1,13 +1,14 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { createBellSound } from "./bellSound";
 import { createTimer } from "./lib/timer";
-import { durationToMs } from "./lib/time";
+import { durationToMs, formatClock } from "./lib/time";
 import { usePersistentState } from "./lib/storage";
 import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
 import Dial from "./components/Dial";
 import Controls from "./components/Controls";
 import DurationInput from "./components/DurationInput";
 import ModeSwitch from "./components/ModeSwitch";
+import TaskPanel from "./components/TaskPanel";
 import ThemeToggle from "./components/ThemeToggle";
 import Toast from "./components/Toast";
 import { SkipIcon } from "./components/Icons";
@@ -26,7 +27,25 @@ function sanitizeSettings(raw, fallback) {
   };
 }
 
+function sanitizeTasks(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((t) => t && typeof t.id === "string" && typeof t.title === "string" && t.title.trim())
+    .slice(0, 200)
+    .map((t) => ({
+      id: t.id,
+      title: t.title.slice(0, 120),
+      minutes: Math.min(600, Math.max(1, Math.round(Number(t.minutes)) || 25)),
+      done: t.done === true,
+    }));
+}
+
+function newId() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function sessionMs(session, duration) {
+  if (session.mode === "task") return session.minutes * 60000;
   if (session.mode === "custom") return durationToMs(duration);
   return TECHNIQUES[session.mode][session.kind] * 60000;
 }
@@ -63,17 +82,35 @@ export default function App() {
   });
   const [bell] = useState(createBellSound);
   const [toast, setToast] = useState(null);
+  const [tasks, setTasks] = usePersistentState("minima:tasks", [], sanitizeTasks);
 
   const clock = useSyncExternalStore(timer.subscribe, timer.getState);
   const { status } = clock;
   const technique = TECHNIQUES[session.mode] ?? null;
+  const activeTask = session.mode === "task" ? tasks.find((t) => t.id === session.taskId) : null;
   const tone = session.kind === "short" || session.kind === "long" ? "rest" : "focus";
 
   const showToast = (next) => setToast({ id: ++toastSeq, ...next });
 
   const goTo = (next, { autoStart = false } = {}) => {
+    // A question about the old phase (like "Mark done?") no longer applies.
+    setToast((current) => (current?.actions ? null : current));
     setSession(next);
     timer.load(sessionMs(next, settings.duration), { autoStart });
+  };
+
+  // Leaving a task timer returns to whichever technique was on before it.
+  const leaveTask = () => goTo(session.returnTo ?? freshSession(settings.mode));
+
+  const setDone = (task, done) => setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, done } : t)));
+
+  const finishTask = (task) => {
+    const spare = clock.status === "finished" ? 0 : timer.getState().seconds;
+    setDone(task, true);
+    leaveTask();
+    showToast({
+      message: spare > 0 ? `“${task.title}” done with ${formatClock(spare)} to spare.` : `“${task.title}” is done. Nice.`,
+    });
   };
 
   const handleComplete = useEffectEvent(() => {
@@ -81,6 +118,25 @@ export default function App() {
       bell.playBellSound();
     } catch (error) {
       console.warn("Could not play notification sound:", error);
+    }
+
+    if (session.mode === "task") {
+      const task = tasks.find((t) => t.id === session.taskId);
+      if (!task) return;
+      showToast({
+        message: `Time's up for “${task.title}”.`,
+        actions: [
+          { label: "Mark done", onClick: () => finishTask(task) },
+          {
+            label: "+5 min",
+            onClick: () => {
+              setToast(null);
+              goTo({ ...session, minutes: 5 }, { autoStart: true });
+            },
+          },
+        ],
+      });
+      return;
     }
 
     if (!technique) {
@@ -122,9 +178,32 @@ export default function App() {
     timer.start();
   };
 
+  const addTask = ({ title, minutes }) => setTasks((list) => [...list, { id: newId(), title, minutes, done: false }]);
+
+  const startTask = (task) => {
+    if (task.id === activeTask?.id && status !== "finished") return toggle();
+    bell.unlock();
+    setToast(null);
+    const returnTo = session.mode === "task" ? session.returnTo : session;
+    goTo({ mode: "task", kind: "task", taskId: task.id, minutes: task.minutes, returnTo }, { autoStart: true });
+  };
+
+  const toggleDone = (task) => {
+    if (task.id === activeTask?.id && !task.done) return finishTask(task);
+    setDone(task, !task.done);
+  };
+
+  const deleteTask = (task) => {
+    if (task.id === activeTask?.id) leaveTask();
+    setTasks((list) => list.filter((t) => t.id !== task.id));
+  };
+
   const skip = () => goTo(nextPhase(technique, session), { autoStart: settings.autoStart });
 
-  const label = technique ? phaseName(technique, session.kind) : status === "finished" ? "Time's up" : "Timer";
+  let label = "Timer";
+  if (technique) label = phaseName(technique, session.kind);
+  else if (status === "finished") label = "Time's up";
+  else if (activeTask) label = "Task";
 
   let sublabel = null;
   if (status === "running") sublabel = `Ends ${endTimeFormat.format(clock.endAt)}`;
@@ -158,9 +237,21 @@ export default function App() {
         <section className="stage" data-tone={tone} aria-label="Timer">
           <div className="stage__head enter" style={{ "--i": 1 }}>
             <ModeSwitch value={session.mode} onChange={selectMode} />
-            <p key={session.mode} className="mode-blurb">
-              {technique ? technique.blurb : CUSTOM_BLURB}
-            </p>
+            {activeTask ? (
+              <div key="task" className="now-task">
+                <p className="now-task__text">
+                  <span className="now-task__label">Working on</span>
+                  <span className="now-task__title">{activeTask.title}</span>
+                </p>
+                <button type="button" className="link-btn" onClick={leaveTask}>
+                  Back to {MODES.find((m) => m.id === (session.returnTo?.mode ?? settings.mode))?.name}
+                </button>
+              </div>
+            ) : (
+              <p key={session.mode} className="mode-blurb">
+                {technique ? technique.blurb : CUSTOM_BLURB}
+              </p>
+            )}
           </div>
 
           <div className="enter enter--dial" style={{ "--i": 2 }}>
@@ -214,15 +305,28 @@ export default function App() {
                 </span>
                 Start the next phase automatically
               </button>
-            ) : (
+            ) : session.mode === "custom" ? (
               <DurationInput
                 value={settings.duration}
                 onChange={changeDuration}
                 disabled={status === "running" || status === "paused"}
               />
-            )}
+            ) : null}
           </div>
         </section>
+
+        <aside className="side enter" style={{ "--i": 3 }}>
+          <TaskPanel
+            tasks={tasks}
+            activeId={activeTask?.id}
+            clock={clock}
+            onAdd={addTask}
+            onStart={startTask}
+            onToggleDone={toggleDone}
+            onDelete={deleteTask}
+            onClearDone={() => setTasks((list) => list.filter((t) => !t.done))}
+          />
+        </aside>
       </main>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
