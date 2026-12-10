@@ -15,9 +15,9 @@
 
 **minima-timer** is a calm study timer that stays out of the way. Pick a technique such as
 Pomodoro, or set your own time, and one dial drains clockwise as the time runs down. Give your
-tasks time limits, pick a soft color for the timer, and see how much you focused this week.
-When time is up, a soft bell plays. Everything is saved in your browser, so a reload picks up
-right where you left off.
+tasks time limits, switch between them without losing time, pick a soft color for the timer,
+and see how much you focused this week. When time is up, a soft bell plays. Everything is saved
+in your browser, so a reload picks up right where you left off.
 
 ## Screenshots
 
@@ -34,6 +34,9 @@ right where you left off.
 - **Custom timer** with hours, minutes and seconds, plus quick picks from 5 minutes to an hour
 - **Tasks with time limits.** Add a task, give it minutes, and press play to run its timer.
   When time is up, mark it done or add five minutes
+- **Switch without losing time.** Every mode and every task keeps its own timer. Switching away
+  pauses the one you leave, and coming back picks it up where it stopped. Paused tasks show
+  their time left, and a dot marks a mode with a paused timer
 - **Today and this week.** Focused time, finished rounds and tasks done for today, a bar chart
   of the last seven days, and a streak once you focus on more than one day in a row
 - **Timer colors.** Six muted palettes (Sage, Mist, Lilac, Rose, Moss and Graphite), each
