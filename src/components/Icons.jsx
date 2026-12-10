@@ -82,3 +82,17 @@ export const CheckIcon = (props) => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Icon>
 );
+
+export const BellIcon = (props) => (
+  <Icon {...props}>
+    <path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 1.5h-15L6 16.5Z" />
+    <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+  </Icon>
+);
+
+export const BellOffIcon = (props) => (
+  <Icon {...props}>
+    <path d="M8.2 6.2A6 6 0 0 1 18 11v4.5M18 18H4.5L6 16.5V11c0-.8.15-1.6.45-2.3" />
+    <path d="M10 20.5a2.2 2.2 0 0 0 4 0M3.5 3.5l17 17" />
+  </Icon>
+);

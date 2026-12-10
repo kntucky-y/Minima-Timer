@@ -14,10 +14,10 @@ import TaskPanel from "./components/TaskPanel";
 import TodayCard from "./components/TodayCard";
 import ThemeToggle from "./components/ThemeToggle";
 import Toast from "./components/Toast";
-import { SkipIcon } from "./components/Icons";
+import { BellIcon, BellOffIcon, SkipIcon } from "./components/Icons";
 import "./App.css";
 
-const DEFAULT_SETTINGS = { mode: "pomodoro", autoStart: false, duration: { h: "", m: "25", s: "" } };
+const DEFAULT_SETTINGS = { mode: "pomodoro", autoStart: false, sound: true, duration: { h: "", m: "25", s: "" } };
 const BASE_TITLE = "Minima-Timer";
 const endTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
@@ -27,6 +27,7 @@ function sanitizeSettings(raw, fallback) {
   return {
     mode: MODES.some((m) => m.id === raw?.mode) ? raw.mode : fallback.mode,
     autoStart: raw?.autoStart === true,
+    sound: raw?.sound !== false,
     duration: { h: digits(duration.h), m: digits(duration.m), s: digits(duration.s) },
   };
 }
@@ -125,7 +126,7 @@ export default function App() {
 
   const handleComplete = useEffectEvent(() => {
     try {
-      bell.playBellSound();
+      if (settings.sound) bell.playBellSound();
     } catch (error) {
       console.warn("Could not play notification sound:", error);
     }
@@ -271,6 +272,17 @@ export default function App() {
           <span>minima</span>
         </a>
         <div className="topbar__actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setSettings((s) => ({ ...s, sound: !s.sound }))}
+            aria-label={settings.sound ? "Mute the bell" : "Unmute the bell"}
+            title={settings.sound ? "Mute the bell" : "Unmute the bell"}
+          >
+            <span key={String(settings.sound)} className="icon-swap">
+              {settings.sound ? <BellIcon /> : <BellOffIcon />}
+            </span>
+          </button>
           <ThemeToggle />
         </div>
       </header>

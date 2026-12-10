@@ -56,7 +56,7 @@ export default function ThemeToggle() {
   const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
   return (
     <button type="button" className="icon-btn theme-toggle" onClick={toggle} aria-label={label} title={label}>
-      <span key={theme} className="theme-toggle__icon">
+      <span key={theme} className="icon-swap">
         {theme === "dark" ? <SunIcon /> : <MoonIcon />}
       </span>
     </button>

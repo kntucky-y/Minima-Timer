@@ -124,7 +124,7 @@
   cursor: not-allowed;
 }
 
-.theme-toggle__icon {
+.icon-swap {
   display: inline-grid;
   animation: icon-swap 360ms var(--ease);
 }
