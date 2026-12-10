@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/readme/banner.webp" width="100%" alt="Minima Timer: a calm study timer with Pomodoro, task time limits and a draining dial" />
+<img src=".github/readme/banner.webp" width="100%" alt="minima-timer: a calm study timer with Pomodoro, task time limits and a draining dial" />
 
 <br />
 
@@ -13,16 +13,17 @@
 
 <br />
 
-**Minima Timer** is a calm study timer that stays out of the way. Pick a technique such as
+**minima-timer** is a calm study timer that stays out of the way. Pick a technique such as
 Pomodoro, or set your own time, and one dial drains clockwise as the time runs down. Give your
-tasks time limits, and keep track of how much you focused today. When time is up, a soft bell
-plays.
+tasks time limits, pick a soft color for the timer, and see how much you focused this week.
+When time is up, a soft bell plays. Everything is saved in your browser, so a reload picks up
+right where you left off.
 
 ## Screenshots
 
 <p align="center">
-  <img src=".github/readme/dark.webp" width="50%" alt="Minima Timer in the dark theme, partway through a Pomodoro focus round" /><!--
-  --><img src=".github/readme/light.webp" width="50%" alt="Minima Timer in the light theme, running a timer for a task" />
+  <img src=".github/readme/dark.webp" width="50%" alt="minima-timer in the dark theme, partway through a Pomodoro focus round" /><!--
+  --><img src=".github/readme/light.webp" width="50%" alt="minima-timer in the light theme, running a timer for a task" />
 </p>
 
 ## Features
@@ -33,7 +34,10 @@ plays.
 - **Custom timer** with hours, minutes and seconds, plus quick picks from 5 minutes to an hour
 - **Tasks with time limits.** Add a task, give it minutes, and press play to run its timer.
   When time is up, mark it done or add five minutes
-- **Today at a glance.** Focused time, finished rounds and tasks done, reset at midnight
+- **Today and this week.** Focused time, finished rounds and tasks done for today, a bar chart
+  of the last seven days, and a streak once you focus on more than one day in a row
+- **Timer colors.** Six muted palettes (Sage, Mist, Lilac, Rose, Moss and Graphite), each
+  checked for WCAG AA contrast in both themes
 - **A smooth dial on any device.** The ring starts full and drains clockwise from 12 o'clock.
   It is painted with `requestAnimationFrame` and skips repaints too small to see, so slow
   phones stay smooth
@@ -43,7 +47,9 @@ plays.
 - **Keyboard friendly.** Press Space to start or pause; the countdown also shows in the tab title
 - **A synthesised bell.** Three short sine "tings" generated with the Web Audio API, so there is
   no audio file to load. Mute it from the header
-- **Remembers your setup.** Mode, settings, tasks and today's totals are kept in `localStorage`
+- **Picks up where you left off.** The running timer, your mode and color, tasks, a half-typed
+  task and your focus history are kept in `localStorage`. A round that ends while the page is
+  closed is still counted. Nothing leaves your browser, and a footer button clears it all
 
 ## Getting started
 
@@ -72,7 +78,8 @@ src/index.css          design tokens for both themes, base styles
 src/bellSound.js       Web Audio bell
 src/lib/timer.js       wall-clock countdown engine, outside React
 src/lib/techniques.js  study techniques and phase order
-src/lib/stats.js       today's totals
+src/lib/stats.js       today's totals and 60 days of focus history
+src/lib/accents.js     timer color list
 src/lib/storage.js     localStorage helpers
 src/lib/time.js        time formatting
 src/components/        Dial, Controls, ModeSwitch, TaskPanel, TodayCard and friends
