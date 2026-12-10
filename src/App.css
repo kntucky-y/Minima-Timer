@@ -378,6 +378,72 @@
   }
 }
 
+/* ---------- Finish burst ---------- */
+
+.burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Sits on the ring (radius 136 of 320) and spreads outward. */
+.burst__ripple {
+  position: absolute;
+  inset: 7.5%;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  opacity: 0;
+  animation: ripple 1000ms var(--ease) forwards;
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+.burst__ray {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--a));
+}
+
+.burst__dot {
+  position: absolute;
+  top: calc(7.5% - 4px);
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--focus);
+  opacity: 0;
+  animation: fly 900ms var(--ease) forwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+
+.burst__ray:nth-child(odd) .burst__dot {
+  background: var(--rest);
+}
+
+@keyframes fly {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.3);
+  }
+}
 
 /* The inner disc gives the digits a surface to sit on. */
 .dial::before {

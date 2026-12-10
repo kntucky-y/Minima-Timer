@@ -141,6 +141,8 @@ export default function App() {
   });
   const [bell] = useState(createBellSound);
   const [toast, setToast] = useState(null);
+  // Bumped whenever something finishes, to replay the dial's burst.
+  const [burst, setBurst] = useState(0);
   const [stats, setStats] = usePersistentState("minima:stats", emptyStats, sanitizeStats);
 
   const clock = useSyncExternalStore(timer.subscribe, timer.getState);
@@ -170,6 +172,7 @@ export default function App() {
 
   const finishTask = (task) => {
     const spare = clock.status === "finished" ? 0 : timer.getState().seconds;
+    setBurst((n) => n + 1);
     setDone(task, true);
     leaveTask();
     showToast({
@@ -181,6 +184,7 @@ export default function App() {
     // Nobody heard a bell that rang while the page was closed, so skip it
     // and don't start the next phase without them either.
     const away = lateMs > AWAY_MS;
+    if (!away) setBurst((n) => n + 1);
     try {
       if (settings.sound && !away) bell.playBellSound();
     } catch (error) {
@@ -395,6 +399,7 @@ export default function App() {
               label={label}
               sublabel={sublabel}
               tone={tone}
+              burst={burst}
             >
               {rounds}
             </Dial>

@@ -49,6 +49,23 @@ function Digit({ value }) {
   );
 }
 
+const BURST_DOTS = Array.from({ length: 14 }, (_, i) => i);
+
+// Dots fly off the ring and a ripple spreads when a round or task finishes.
+// It is pure CSS and plays once per mount, so a new key replays it.
+function Burst() {
+  return (
+    <span className="burst" aria-hidden="true">
+      <span className="burst__ripple" />
+      {BURST_DOTS.map((i) => (
+        <span key={i} className="burst__ray" style={{ "--a": `${(i / BURST_DOTS.length) * 360}deg`, "--i": i }}>
+          <span className="burst__dot" />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function Clock({ seconds }) {
   const text = formatClock(seconds);
   return (
@@ -79,6 +96,7 @@ export default function Dial({
   label,
   sublabel,
   tone = "focus",
+  burst = 0,
   children,
 }) {
   const arcRef = useRef(null);
@@ -166,6 +184,7 @@ export default function Dial({
           <circle className="dial__knob" cx={CENTER} cy={CENTER - RADIUS} r="9" />
         </g>
       </svg>
+      {burst > 0 && <Burst key={burst} />}
       <div className="dial__face">
         {label && <p className="dial__label">{label}</p>}
         <Clock seconds={seconds} />
