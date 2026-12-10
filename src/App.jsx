@@ -28,6 +28,7 @@ const DEFAULT_SETTINGS = {
   duration: { h: "", m: "25", s: "" },
 };
 const SESSION_KEY = "minima:session";
+const PARKED_KEY = "minima:parked";
 // A run noticed this long after its end finished while nobody was watching.
 const AWAY_MS = 60000;
 const BASE_TITLE = "Minima-Timer";
@@ -77,10 +78,14 @@ function sanitizeStudySession(raw) {
   return { mode: raw.mode, kind: raw.kind, completed };
 }
 
+// Each mode and each task has its own timer, kept apart under this key.
+const slotOf = (session) => (session.mode === "task" ? `task:${session.taskId}` : session.mode);
+
 // Rebuild the phase and the timer from the last visit, so a reload or a
 // closed tab picks up exactly where it left off. Anything that no longer
-// fits (a deleted task, another mode) starts fresh instead.
-function restoreSession(saved, settings, tasks) {
+// fits (a deleted task, another mode) starts fresh instead. `mode` is the
+// study mode the session must be in.
+function restoreSession(saved, settings, tasks, mode = settings.mode) {
   let session = null;
   if (saved?.session?.mode === "task") {
     const raw = saved.session;
@@ -92,7 +97,7 @@ function restoreSession(saved, settings, tasks) {
     }
   } else {
     const study = sanitizeStudySession(saved?.session);
-    if (study?.mode === settings.mode) session = study;
+    if (study?.mode === mode) session = study;
   }
   if (!session) return null;
 
@@ -104,6 +109,20 @@ function restoreSession(saved, settings, tasks) {
   const endAt = status === "running" ? Math.min(raw.endAt, Date.now() + remainingMs) : null;
   if (status === "paused" && remainingMs <= 0) status = "idle";
   return { session, clock: { status, durationMs, remainingMs, endAt } };
+}
+
+// Timers set aside by switching away, checked like a restored session so a
+// deleted task or a bad value just drops out.
+function sanitizeParked(raw, settings, tasks) {
+  const parked = {};
+  if (!raw || typeof raw !== "object") return parked;
+  for (const [slot, entry] of Object.entries(raw)) {
+    const restored = restoreSession(entry, settings, tasks, slot);
+    if (!restored || slotOf(restored.session) !== slot) continue;
+    const { status, remainingMs } = restored.clock;
+    parked[slot] = { session: restored.session, clock: { status: status === "running" ? "paused" : status, remainingMs } };
+  }
+  return parked;
 }
 
 let toastSeq = 0;
@@ -132,6 +151,7 @@ export default function App() {
   const [settings, setSettings] = usePersistentState("minima:settings", DEFAULT_SETTINGS, sanitizeSettings);
   const [tasks, setTasks] = usePersistentState("minima:tasks", [], sanitizeTasks);
   const [saved] = useState(() => restoreSession(loadJSON(SESSION_KEY), settings, tasks));
+  const [parked, setParked] = usePersistentState(PARKED_KEY, {}, (raw) => sanitizeParked(raw, settings, tasks));
   const [session, setSession] = useState(() => saved?.session ?? freshSession(settings.mode));
   const [timer] = useState(() => {
     const t = createTimer();
@@ -162,11 +182,48 @@ export default function App() {
     timer.load(sessionMs(next, settings.duration), { autoStart });
   };
 
+  const unpark = (slot) =>
+    setParked((p) => {
+      if (!(slot in p)) return p;
+      const rest = { ...p };
+      delete rest[slot];
+      return rest;
+    });
+
+  // Switch to another timer. The one being left is paused and set aside with
+  // its phase and time left, unless it is finished for good, and the one
+  // switched to comes back exactly as it was left, or fresh.
+  const switchTo = (fresh, { autoStart = false, keepCurrent = true } = {}) => {
+    // Pausing first ends the run, so its focus time is credited.
+    timer.pause();
+    const leaving = slotOf(session);
+    const entering = slotOf(fresh);
+    const left = timer.getState();
+    const back = entering === leaving ? null : restoreSession(parked[entering], settings, tasks, fresh.mode);
+    let next = fresh;
+    // A task resumed from somewhere new returns there afterwards.
+    if (back) next = fresh.mode === "task" ? { ...back.session, returnTo: fresh.returnTo } : back.session;
+
+    setParked((p) => {
+      const rest = { ...p };
+      if (keepCurrent) rest[leaving] = { session, clock: { status: left.status, remainingMs: left.remainingMs } };
+      else delete rest[leaving];
+      delete rest[entering];
+      return rest;
+    });
+    setToast((current) => (current?.actions ? null : current));
+    setSession(next);
+    if (back) timer.restore(back.clock);
+    else timer.load(sessionMs(next, settings.duration));
+    if (autoStart) timer.start();
+  };
+
   // Leaving a task timer returns to whichever technique was on before it.
-  const leaveTask = () => goTo(session.returnTo ?? freshSession(settings.mode));
+  const leaveTask = (options) => switchTo(freshSession(session.returnTo?.mode ?? settings.mode), options);
 
   const setDone = (task, done) => {
     if (task.done !== done) setStats((s) => addStats(s, { tasksDone: done ? 1 : -1 }));
+    if (done) unpark(`task:${task.id}`);
     setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, done } : t)));
   };
 
@@ -174,7 +231,7 @@ export default function App() {
     const spare = clock.status === "finished" ? 0 : timer.getState().seconds;
     setBurst((n) => n + 1);
     setDone(task, true);
-    leaveTask();
+    leaveTask({ keepCurrent: false });
     showToast({
       message: spare > 0 ? `“${task.title}” done with ${formatClock(spare)} to spare.` : `“${task.title}” is done. Nice.`,
     });
@@ -247,7 +304,7 @@ export default function App() {
 
   const selectMode = (mode) => {
     setSettings((s) => ({ ...s, mode }));
-    goTo(freshSession(mode));
+    switchTo(freshSession(mode));
   };
 
   // Editing the duration previews it on the dial straight away.
@@ -269,7 +326,7 @@ export default function App() {
     bell.unlock();
     setToast(null);
     const returnTo = session.mode === "task" ? session.returnTo : session;
-    goTo({ mode: "task", kind: "task", taskId: task.id, minutes: task.minutes, returnTo }, { autoStart: true });
+    switchTo({ mode: "task", kind: "task", taskId: task.id, minutes: task.minutes, returnTo }, { autoStart: true });
   };
 
   const toggleDone = (task) => {
@@ -278,7 +335,8 @@ export default function App() {
   };
 
   const deleteTask = (task) => {
-    if (task.id === activeTask?.id) leaveTask();
+    if (task.id === activeTask?.id) leaveTask({ keepCurrent: false });
+    unpark(`task:${task.id}`);
     setTasks((list) => list.filter((t) => t.id !== task.id));
   };
 
