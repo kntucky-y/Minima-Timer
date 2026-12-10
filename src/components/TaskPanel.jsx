@@ -1,8 +1,12 @@
 import { useId, useState } from "react";
+import { usePersistentState } from "../lib/storage";
 import { formatClock } from "../lib/time";
 import { CheckIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from "./Icons";
 
 const MAX_TITLE = 120;
+
+const sanitizeDraft = (raw, fallback) => (typeof raw === "string" ? raw.slice(0, MAX_TITLE) : fallback);
+const sanitizeMinutes = (raw, fallback) => (typeof raw === "string" && /^\d{0,3}$/.test(raw) ? raw : fallback);
 
 function clampMinutes(raw) {
   const n = parseInt(raw, 10);
@@ -89,8 +93,10 @@ function TaskRow({ task, index, active, clock, onStart, onToggleDone, onDelete }
 }
 
 export default function TaskPanel({ tasks, activeId, clock, onAdd, onStart, onToggleDone, onDelete, onClearDone }) {
-  const [title, setTitle] = useState("");
-  const [minutes, setMinutes] = useState("25");
+  // A half-typed task and the last time limit used both survive a reload,
+  // so a run of similar tasks only needs the title each time.
+  const [title, setTitle] = usePersistentState("minima:task-draft", "", sanitizeDraft);
+  const [minutes, setMinutes] = usePersistentState("minima:task-minutes", "25", sanitizeMinutes);
   const id = useId();
   const left = tasks.filter((t) => !t.done).length;
   const hasDone = tasks.some((t) => t.done);
