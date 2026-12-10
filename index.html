@@ -22,6 +22,11 @@
           ? saved === "dark"
           : window.matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = dark ? "dark" : "light";
+        // The timer color, so the dial never flashes the default sage.
+        try {
+          var accent = JSON.parse(localStorage.getItem("minima:settings") || "{}").accent;
+          if (/^[a-z]+$/.test(accent)) document.documentElement.dataset.accent = accent;
+        } catch (e) {}
         document
           .querySelector('meta[name="theme-color"]')
           .setAttribute("content", dark ? "#141716" : "#f3f5f1");

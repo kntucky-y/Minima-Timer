@@ -75,6 +75,125 @@
   --shadow-lift: none;
 }
 
+/* Timer colors the visitor can pick. Each is a muted focus shade paired with
+   a break shade that reads clearly against it, and each passes AA in both
+   themes. The same rules color the swatches in the picker, which carry
+   their own data-accent. */
+
+[data-accent="sage"] {
+  --focus: #387457;
+  --focus-fill: #c9e6d4;
+  --focus-wash: #e4f1e8;
+  --rest: #386f95;
+  --rest-fill: #cfe3f3;
+  --rest-wash: #e3eef7;
+}
+
+:root[data-theme="dark"][data-accent="sage"],
+:root[data-theme="dark"] [data-accent="sage"] {
+  --focus: #93c7a8;
+  --focus-fill: #8dbf9f;
+  --focus-wash: #1f2c25;
+  --rest: #93bcd9;
+  --rest-fill: #8fb6d2;
+  --rest-wash: #1f2a33;
+}
+
+[data-accent="mist"] {
+  --focus: #4d6474;
+  --focus-fill: #d3dde4;
+  --focus-wash: #e8eef1;
+  --rest: #387457;
+  --rest-fill: #c9e6d4;
+  --rest-wash: #e4f1e8;
+}
+
+:root[data-theme="dark"][data-accent="mist"],
+:root[data-theme="dark"] [data-accent="mist"] {
+  --focus: #a9bccb;
+  --focus-fill: #a3b6c4;
+  --focus-wash: #232a30;
+  --rest: #93c7a8;
+  --rest-fill: #8dbf9f;
+  --rest-wash: #1f2c25;
+}
+
+[data-accent="lilac"] {
+  --focus: #665b86;
+  --focus-fill: #dcd6ea;
+  --focus-wash: #eeebf5;
+  --rest: #387457;
+  --rest-fill: #c9e6d4;
+  --rest-wash: #e4f1e8;
+}
+
+:root[data-theme="dark"][data-accent="lilac"],
+:root[data-theme="dark"] [data-accent="lilac"] {
+  --focus: #bdb2d9;
+  --focus-fill: #b5aad1;
+  --focus-wash: #282536;
+  --rest: #93c7a8;
+  --rest-fill: #8dbf9f;
+  --rest-wash: #1f2c25;
+}
+
+[data-accent="rose"] {
+  --focus: #8a4e5b;
+  --focus-fill: #edd3d8;
+  --focus-wash: #f6e8eb;
+  --rest: #387457;
+  --rest-fill: #c9e6d4;
+  --rest-wash: #e4f1e8;
+}
+
+:root[data-theme="dark"][data-accent="rose"],
+:root[data-theme="dark"] [data-accent="rose"] {
+  --focus: #d9a7b1;
+  --focus-fill: #d1a0aa;
+  --focus-wash: #33252a;
+  --rest: #93c7a8;
+  --rest-fill: #8dbf9f;
+  --rest-wash: #1f2c25;
+}
+
+[data-accent="moss"] {
+  --focus: #5b6530;
+  --focus-fill: #dfe3c4;
+  --focus-wash: #eef0e0;
+  --rest: #386f95;
+  --rest-fill: #cfe3f3;
+  --rest-wash: #e3eef7;
+}
+
+:root[data-theme="dark"][data-accent="moss"],
+:root[data-theme="dark"] [data-accent="moss"] {
+  --focus: #c2cb93;
+  --focus-fill: #b8c18a;
+  --focus-wash: #2a2d1f;
+  --rest: #93bcd9;
+  --rest-fill: #8fb6d2;
+  --rest-wash: #1f2a33;
+}
+
+[data-accent="graphite"] {
+  --focus: #3c433f;
+  --focus-fill: #d9dddb;
+  --focus-wash: #ebeeec;
+  --rest: #4d6474;
+  --rest-fill: #d3dde4;
+  --rest-wash: #e8eef1;
+}
+
+:root[data-theme="dark"][data-accent="graphite"],
+:root[data-theme="dark"] [data-accent="graphite"] {
+  --focus: #c9cfcb;
+  --focus-fill: #c1c7c3;
+  --focus-wash: #262a28;
+  --rest: #a9bccb;
+  --rest-fill: #a3b6c4;
+  --rest-wash: #232a30;
+}
+
 [data-tone="rest"] {
   --accent: var(--rest);
   --accent-fill: var(--rest-fill);
