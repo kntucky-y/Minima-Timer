@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/readme/banner.webp" width="100%" alt="Minima Timer: a calm, precise countdown timer" />
+<img src=".github/readme/banner.webp" width="100%" alt="Minima Timer: a calm study timer with Pomodoro, task time limits and a draining dial" />
 
 <br />
 
@@ -21,8 +21,8 @@ plays.
 ## Screenshots
 
 <p align="center">
-  <img src=".github/readme/dark.webp" width="50%" alt="Minima Timer running in the dark theme" /><!--
-  --><img src=".github/readme/light.webp" width="50%" alt="Minima Timer running in the light theme" />
+  <img src=".github/readme/dark.webp" width="50%" alt="Minima Timer in the dark theme, partway through a Pomodoro focus round" /><!--
+  --><img src=".github/readme/light.webp" width="50%" alt="Minima Timer in the light theme, running a timer for a task" />
 </p>
 
 ## Features
