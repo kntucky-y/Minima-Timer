@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { createBellSound } from "./bellSound";
 import { createTimer } from "./lib/timer";
 import { durationToMs } from "./lib/time";
@@ -32,19 +32,11 @@ export default function App() {
   const { status } = clock;
   const isEditable = status === "idle" || status === "finished";
 
-  const bellSoundRef = useRef(null);
-
-  useEffect(() => {
-    try {
-      bellSoundRef.current = createBellSound();
-    } catch (error) {
-      console.warn("Audio context not available:", error);
-    }
-  }, []);
+  const [bell] = useState(createBellSound);
 
   const handleComplete = useEffectEvent(() => {
     try {
-      bellSoundRef.current?.playBellSound();
+      bell.playBellSound();
     } catch (error) {
       console.warn("Could not play notification sound:", error);
     }
@@ -66,8 +58,9 @@ export default function App() {
   const durationMs = durationToMs(duration);
 
   const toggle = () => {
-    if (status === "running") timer.pause();
-    else timer.start();
+    if (status === "running") return timer.pause();
+    bell.unlock();
+    timer.start();
   };
 
   let sublabel = null;
