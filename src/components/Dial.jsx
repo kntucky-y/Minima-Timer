@@ -136,6 +136,7 @@ export default function Dial({
 
   return (
     <div className="dial" data-status={status} data-tone={tone}>
+      <span className="dial__halo" aria-hidden="true" />
       <svg className="dial__svg" viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <g className="dial__ticks">
           {TICKS.map((t) => (

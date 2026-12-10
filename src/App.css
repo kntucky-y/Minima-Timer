@@ -339,9 +339,45 @@
 
 .dial {
   position: relative;
+  isolation: isolate;
   width: min(320px, calc(100vw - var(--s6)));
   aspect-ratio: 1;
 }
+
+/* A soft band behind the ring that breathes while the timer runs: about 5s a
+   breath in focus, a slower 8s during breaks, still when paused. */
+.dial__halo {
+  position: absolute;
+  inset: 1%;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--accent-wash);
+  opacity: 0.5;
+  transform: scale(0.94);
+  transition:
+    opacity 600ms var(--ease),
+    transform 600ms var(--ease);
+}
+
+.dial[data-status="running"] .dial__halo {
+  animation: breathe 5s ease-in-out infinite alternate;
+}
+
+.dial[data-status="running"][data-tone="rest"] .dial__halo {
+  animation-duration: 8s;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 
 /* The inner disc gives the digits a surface to sit on. */
 .dial::before {
