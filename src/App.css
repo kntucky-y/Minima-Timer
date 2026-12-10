@@ -1195,3 +1195,30 @@
   opacity: 1;
   transform: none;
 }
+
+/* ---------- Keyboard hint ---------- */
+
+.hint {
+  display: none;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.hint kbd {
+  display: inline-block;
+  padding: 0 var(--s2);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Only devices with a keyboard-and-mouse setup get the shortcut hint. */
+@media (hover: hover) and (pointer: fine) {
+  .hint {
+    display: block;
+  }
+}

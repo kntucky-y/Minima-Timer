@@ -215,6 +215,20 @@ export default function App() {
     setTasks((list) => list.filter((t) => t.id !== task.id));
   };
 
+  // Space starts or pauses from anywhere except controls that use it themselves.
+  const handleKey = useEffectEvent((event) => {
+    if (event.code !== "Space" || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target.closest?.("input, textarea, select, button, a, label, [contenteditable]")) return;
+    event.preventDefault();
+    toggle();
+  });
+
+  useEffect(() => {
+    const onKey = (event) => handleKey(event);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const skip = () => goTo(nextPhase(technique, session), { autoStart: settings.autoStart });
 
   let label = "Timer";
@@ -341,6 +355,10 @@ export default function App() {
               />
             ) : null}
           </div>
+
+          <p className="hint enter" style={{ "--i": 5 }}>
+            Press <kbd>Space</kbd> to start or pause
+          </p>
         </section>
 
         <aside className="side">
