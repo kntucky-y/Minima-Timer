@@ -7,6 +7,7 @@ import { addStats, emptyStats, lastWeek, sanitizeStats, streakOf } from "./lib/s
 import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
 import Dial from "./components/Dial";
 import Controls from "./components/Controls";
+import DataNote from "./components/DataNote";
 import DurationInput from "./components/DurationInput";
 import ModeSwitch from "./components/ModeSwitch";
 import Reveal from "./components/Reveal";
@@ -460,6 +461,8 @@ export default function App() {
           </Reveal>
         </aside>
       </main>
+
+      <DataNote />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
