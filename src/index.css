@@ -13,13 +13,14 @@
   --danger: #a8483f;
   --danger-wash: #f7e1dd;
 
-  /* Focus phases: soft sage. "Ink" is for rings and outlines (3:1 or more on
-     --bg), "fill" for buttons, "wash" for quiet highlights. */
-  --focus: #3f7d5f;
+  /* Focus phases: soft sage. The base color is for rings, outlines and small
+     accent text (4.5:1 or more on --bg, --surface and its own wash), "fill"
+     for buttons, "wash" for quiet highlights. */
+  --focus: #387457;
   --focus-fill: #c9e6d4;
   --focus-wash: #e4f1e8;
   /* Breaks: soft sky. */
-  --rest: #3d7399;
+  --rest: #386f95;
   --rest-fill: #cfe3f3;
   --rest-wash: #e3eef7;
   --on-fill: #17201b;
