@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { createBellSound } from "./bellSound";
+import { createTimer } from "./lib/timer";
+import Dial from "./components/Dial";
 import "./App.css";
 
 function TimeInput({ label, value, onChange, disabled, placeholder = "00" }) {
@@ -20,231 +22,77 @@ function TimeInput({ label, value, onChange, disabled, placeholder = "00" }) {
   );
 }
 
-function CircularTimer({ remainingSeconds, totalSeconds, isActive }) {
-  const formatTime = (sec) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = sec % 60;
-    const pad = (v) => String(v).padStart(2, "0");
-    return { hours: pad(h), minutes: pad(m), seconds: pad(s) };
-  };
-
-  const time = formatTime(remainingSeconds);
-  
-  const getProgress = (current, max) => {
-    if (!isActive || max === 0) return 0;
-    return ((max - current) / max) * 100;
-  };
-
-  const hours = Math.floor(remainingSeconds / 3600);
-  const minutes = Math.floor((remainingSeconds % 3600) / 60);
-  const seconds = remainingSeconds % 60;
-  
-  const totalHours = Math.floor(totalSeconds / 3600);
-  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
-  const totalSecondsOnly = totalSeconds % 60;
-
+function ActionButton({ children, onClick, disabled, variant = "primary" }) {
   return (
-    <div className={`circular-timer ${isActive ? 'active' : ''}`}>
-      <div className="timer-circle">
-        <CircularProgress 
-          value={time.hours} 
-          progress={getProgress(hours, totalHours)}
-          label="HOURS" 
-        />
-      </div>
-      <div className="timer-circle">
-        <CircularProgress 
-          value={time.minutes} 
-          progress={getProgress(minutes, totalMinutes || 60)}
-          label="MINUTES" 
-        />
-      </div>
-      <div className="timer-circle">
-        <CircularProgress 
-          value={time.seconds} 
-          progress={getProgress(seconds, 60)}
-          label="SECONDS" 
-        />
-      </div>
-    </div>
-  );
-}
-
-function CircularProgress({ value, progress, label }) {
-  const radius = 70;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-  return (
-    <div className="circular-progress">
-      <svg width="160" height="160" className="progress-ring">
-        <circle
-          className="progress-ring-background"
-          cx="80"
-          cy="80"
-          r={radius}
-          strokeWidth="3"
-        />
-        <circle
-          className="progress-ring-progress"
-          cx="80"
-          cy="80"
-          r={radius}
-          strokeWidth="3"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          transform="rotate(-90 80 80)"
-        />
-      </svg>
-      <div className="progress-content">
-        <span className="progress-value">{value}</span>
-        <span className="progress-label">{label}</span>
-      </div>
-    </div>
-  );
-}
-
-function ActionButton({ children, onClick, disabled, variant = "primary", loading = false }) {
-  return (
-    <button 
-      className={`action-button ${variant} ${loading ? 'loading' : ''}`} 
-      onClick={onClick} 
-      disabled={disabled || loading}
-    >
-      <span className="button-content">
-        {loading && <div className="button-spinner"></div>}
-        {children}
-      </span>
+    <button className={`action-button ${variant}`} onClick={onClick} disabled={disabled}>
+      <span className="button-content">{children}</span>
     </button>
   );
 }
+
+const toMs = (h, m, s) =>
+  (Math.max(0, parseInt(h || "0", 10) || 0) * 3600 +
+    Math.max(0, parseInt(m || "0", 10) || 0) * 60 +
+    Math.max(0, parseInt(s || "0", 10) || 0)) *
+  1000;
 
 export default function App() {
   const [hours, setHours] = useState("");
   const [minutes, setMinutes] = useState("");
   const [seconds, setSeconds] = useState("");
+  const [theme, setTheme] = useState("dark");
 
-  const [totalSeconds, setTotalSeconds] = useState(0);
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isStarting, setIsStarting] = useState(false);
-  const [theme, setTheme] = useState('dark');
-  const [endTime, setEndTime] = useState(null);
-  
-  // Bell sound reference
+  const [timer] = useState(createTimer);
+  const clock = useSyncExternalStore(timer.subscribe, timer.getState);
+  const isRunning = clock.status === "running";
+  const isPaused = clock.status === "paused";
+  const isEditable = clock.status === "idle" || clock.status === "finished";
+
   const bellSoundRef = useRef(null);
-  
-  // Initialize bell sound on component mount
+
   useEffect(() => {
     try {
       bellSoundRef.current = createBellSound();
     } catch (error) {
-      console.warn('Audio context not available:', error);
+      console.warn("Audio context not available:", error);
     }
   }, []);
 
-  const hasTime = useCallback(() => {
-    const h = parseInt(hours || "0", 10);
-    const m = parseInt(minutes || "0", 10);
-    const s = parseInt(seconds || "0", 10);
-    return (h > 0 || m > 0 || s > 0) && !isNaN(h) && !isNaN(m) && !isNaN(s);
-  }, [hours, minutes, seconds]);
-
-
-
-  const handleStart = async () => {
-    if (isRunning && !isPaused) {
-      // Pausing the timer
-      const now = Date.now();
-      const remaining = endTime ? Math.max(0, Math.ceil((endTime - now) / 1000)) : 0;
-      setRemainingSeconds(remaining);
-      setEndTime(null);
-      setIsPaused(true);
-      setIsRunning(false);
-      return;
+  const handleComplete = useEffectEvent(() => {
+    try {
+      bellSoundRef.current?.playBellSound();
+    } catch (error) {
+      console.warn("Could not play notification sound:", error);
     }
-
-    if (isPaused) {
-      // Resuming the timer
-      const now = Date.now();
-      const remaining = Math.max(0, remainingSeconds);
-      setEndTime(now + remaining * 1000);
-      setIsPaused(false);
-      setIsRunning(true);
-      return;
-    }
-
-    setIsStarting(true);
-    
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    const h = Math.max(0, parseInt(hours || "0", 10));
-    const m = Math.max(0, parseInt(minutes || "0", 10));
-    const s = Math.max(0, parseInt(seconds || "0", 10));
-
-    const total = h * 3600 + m * 60 + s;
-
-    if (total <= 0 || isNaN(total)) {
-      setIsStarting(false);
-      return;
-    }
-
-    setTotalSeconds(total);
-    setRemainingSeconds(total);
-    const now = Date.now();
-    setEndTime(now + (total * 1000));
-    setIsRunning(true);
-    setIsPaused(false);
-    setIsStarting(false);
-  };
-
-  const handleReset = () => {
-    setIsRunning(false);
-    setIsPaused(false);
-    setRemainingSeconds(0);
-    setTotalSeconds(0);
-    setEndTime(null);
-  };
+  });
 
   useEffect(() => {
-    if (!isRunning || isPaused || !endTime) return;
+    timer.setHandlers({ onComplete: () => handleComplete() });
+    const onVisible = () => timer.sync();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [timer]);
 
-    const updateTimer = () => {
-      const now = Date.now();
-      const remaining = Math.max(0, Math.ceil((endTime - now) / 1000));
-      
-      setRemainingSeconds(remaining);
-      
-      if (remaining <= 0) {
-        setIsRunning(false);
-        setIsPaused(false);
-        setEndTime(null);
-        
-        // Play notification sound when timer completes
-        if (bellSoundRef.current) {
-          try {
-            bellSoundRef.current.playBellSound();
-          } catch (error) {
-            console.warn('Could not play notification sound:', error);
-          }
-        }
-      }
-    };
+  // Editing the inputs previews the new duration on the dial straight away.
+  const updateInput = (setter, h, m, s) => (value) => {
+    setter(value);
+    if (isEditable) timer.load(toMs(h(value), m(value), s(value)));
+  };
+  const onHours = updateInput(setHours, (v) => v, () => minutes, () => seconds);
+  const onMinutes = updateInput(setMinutes, () => hours, (v) => v, () => seconds);
+  const onSeconds = updateInput(setSeconds, () => hours, () => minutes, (v) => v);
 
-    // Update immediately
-    updateTimer();
-    
-    // Use a shorter interval for smoother updates and better accuracy
-    const intervalId = setInterval(updateTimer, 100);
+  const inputMs = toMs(hours, minutes, seconds);
 
-    return () => clearInterval(intervalId);
-  }, [isRunning, isPaused, endTime]);
+  const handleStart = () => {
+    if (isRunning) return timer.pause();
+    if (isPaused) return timer.start();
+    if (inputMs <= 0) return;
+    timer.load(inputMs, { autoStart: true });
+  };
 
   const getButtonText = () => {
-    if (isStarting) return "Starting...";
-    if (isRunning && !isPaused) return "Pause";
+    if (isRunning) return "Pause";
     if (isPaused) return "Resume";
     return "Start";
   };
@@ -253,63 +101,42 @@ export default function App() {
     <div className={`app theme-${theme}`}>
       <div className="timer-container">
         <div className="theme-controls">
-          <button 
-            className={`theme-btn ${theme === 'dark' ? 'active' : ''}`} 
-            onClick={() => setTheme('dark')}
+          <button
+            className={`theme-btn ${theme === "dark" ? "active" : ""}`}
+            onClick={() => setTheme("dark")}
           >
             Dark
           </button>
-          <button 
-            className={`theme-btn ${theme === 'light' ? 'active' : ''}`} 
-            onClick={() => setTheme('light')}
+          <button
+            className={`theme-btn ${theme === "light" ? "active" : ""}`}
+            onClick={() => setTheme("light")}
           >
             Light
           </button>
         </div>
 
         <div className="time-inputs">
-          <TimeInput
-            label="HOURS"
-            value={hours}
-            onChange={setHours}
-            disabled={isRunning}
-            placeholder="00"
-          />
-          <TimeInput
-            label="MINUTES"
-            value={minutes}
-            onChange={setMinutes}
-            disabled={isRunning}
-            placeholder="00"
-          />
-          <TimeInput
-            label="SECONDS"
-            value={seconds}
-            onChange={setSeconds}
-            disabled={isRunning}
-            placeholder="00"
-          />
+          <TimeInput label="HOURS" value={hours} onChange={onHours} disabled={!isEditable} />
+          <TimeInput label="MINUTES" value={minutes} onChange={onMinutes} disabled={!isEditable} />
+          <TimeInput label="SECONDS" value={seconds} onChange={onSeconds} disabled={!isEditable} />
         </div>
 
-        <CircularTimer 
-          remainingSeconds={remainingSeconds}
-          totalSeconds={totalSeconds}
-          isActive={isRunning || isPaused}
+        <Dial
+          status={clock.status}
+          durationMs={clock.durationMs}
+          remainingMs={clock.remainingMs}
+          endAt={clock.endAt}
+          seconds={clock.seconds}
+          label={clock.status === "finished" ? "Done" : null}
         />
 
         <div className="timer-controls">
-          <ActionButton
-            onClick={handleStart}
-            disabled={!hasTime() && !isPaused}
-            loading={isStarting}
-            variant="primary"
-          >
+          <ActionButton onClick={handleStart} disabled={inputMs <= 0 && !isPaused && !isRunning}>
             {getButtonText()}
           </ActionButton>
-          
           <ActionButton
-            onClick={handleReset}
-            disabled={!totalSeconds}
+            onClick={() => timer.load(inputMs)}
+            disabled={clock.status === "idle"}
             variant="secondary"
           >
             Reset

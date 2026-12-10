@@ -223,87 +223,127 @@ body {
 }
 
 
-/* Circular Timer */
-.circular-timer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4rem;
-  padding: 1.5rem 1rem;
-}
-
-.timer-circle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.circular-progress {
+/* Dial */
+.dial {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: min(320px, 86vw);
+  aspect-ratio: 1;
 }
 
-.progress-ring {
-  transform: rotate(-90deg);
+.dial__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.progress-ring-background {
+.dial__track,
+.dial__arc {
   fill: none;
+  stroke-width: 10;
+}
+
+.dial__track {
   stroke: var(--progress-bg);
-  stroke-linecap: round;
 }
 
-.progress-ring-progress {
-  fill: none;
+.dial__arc {
   stroke: var(--progress-fill);
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.5s ease-in-out;
-  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3));
 }
 
-.progress-content {
+.dial__knob {
+  fill: var(--bg-primary);
+  stroke: var(--progress-fill);
+  stroke-width: 4;
+}
+
+.dial__tick {
+  stroke: var(--progress-bg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.dial__tick--major {
+  stroke-width: 2.5;
+}
+
+.dial__face {
   position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  gap: 4px;
+  text-align: center;
 }
 
-.progress-value {
-  font-size: 2.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  line-height: 1;
-}
-
-.progress-label {
-  font-size: 0.7rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.dial__label,
+.dial__sub {
+  font-size: 0.85rem;
   color: var(--text-muted);
-  margin-top: 0.2rem;
 }
 
-/* Active animation */
-.circular-timer.active .progress-ring-progress {
-  animation: pulse 2s ease-in-out infinite;
+.clock {
+  font-size: clamp(3rem, 14vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes pulse {
-  0%, 100% {
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3));
+.clock--long {
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
+}
+
+.clock__digits {
+  display: inline-flex;
+}
+
+/* Fixed-width cells stop the digits shifting as they change. */
+.digit {
+  display: inline-block;
+  width: 0.62em;
+  overflow: hidden;
+  text-align: center;
+}
+
+.digit__face {
+  display: inline-block;
+  animation: digit-roll 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clock__sep {
+  display: inline-block;
+  width: 0.3em;
+  text-align: center;
+  transform: translateY(-0.06em);
+}
+
+.dial[data-status='paused'] .clock__digits {
+  animation: paused-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes digit-roll {
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
   }
+}
+
+@keyframes paused-blink {
   50% {
-    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.6));
+    opacity: 0.35;
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* Button Controls */
@@ -323,14 +363,13 @@ body {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   min-width: 100px;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(10px);
 }
 
 .action-button:hover:not(:disabled) {
@@ -364,20 +403,6 @@ body {
   transition: all 0.2s ease;
 }
 
-/* Loading State */
-.action-button.loading .button-content {
-  opacity: 0.7;
-}
-
-.button-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
 /* Disabled State */
 .action-button:disabled {
   opacity: 0.4;
@@ -394,9 +419,6 @@ body {
     gap: 1.5rem;
   }
   
-  .circular-timer {
-    gap: 3rem;
-  }
 }
 
 /* Mobile landscape and small tablets */
@@ -414,15 +436,7 @@ body {
     font-size: 0.85rem;
   }
   
-  .circular-timer {
-    gap: 2rem;
-    flex-direction: column;
-    padding: 1rem 0.5rem;
-  }
   
-  .timer-circle {
-    gap: 0.8rem;
-  }
   
   .time-inputs {
     gap: 1.8rem;
@@ -442,9 +456,6 @@ body {
     min-width: auto;
   }
   
-  .progress-value {
-    font-size: 2.2rem;
-  }
 }
 
 /* Mobile portrait */
@@ -460,14 +471,7 @@ body {
     font-size: 0.8rem;
   }
   
-  .circular-timer {
-    gap: 1.5rem;
-    padding: 0.8rem 0.3rem;
-  }
   
-  .timer-circle {
-    gap: 0.6rem;
-  }
   
   .time-inputs {
     gap: 1.2rem;
@@ -495,20 +499,11 @@ body {
     font-size: 0.85rem;
   }
   
-  .progress-value {
-    font-size: 1.8rem;
-  }
   
-  .progress-label {
-    font-size: 0.65rem;
-  }
 }
 
 /* Extra small mobile devices */
 @media (max-width: 360px) {
-  .circular-timer {
-    gap: 1rem;
-  }
   
   .time-inputs {
     gap: 1rem;
@@ -518,9 +513,6 @@ body {
     max-width: 260px;
   }
   
-  .progress-value {
-    font-size: 1.6rem;
-  }
   
   .time-field {
     width: 55px;
@@ -539,11 +531,6 @@ body {
     gap: 0.8rem;
   }
   
-  .circular-timer {
-    flex-direction: row;
-    gap: 2rem;
-    padding: 0.5rem;
-  }
   
   .time-inputs {
     margin: 0.5rem 0;
@@ -561,9 +548,3 @@ body {
   }
 }
 
-/* Spinner Animation */
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
