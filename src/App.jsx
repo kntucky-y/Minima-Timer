@@ -3,7 +3,7 @@ import { createBellSound } from "./bellSound";
 import { createTimer } from "./lib/timer";
 import { durationToMs, formatClock } from "./lib/time";
 import { loadJSON, saveJSON, usePersistentState } from "./lib/storage";
-import { addStats, emptyStats, sanitizeStats } from "./lib/stats";
+import { addStats, emptyStats, lastWeek, sanitizeStats, streakOf } from "./lib/stats";
 import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
 import Dial from "./components/Dial";
 import Controls from "./components/Controls";
@@ -450,7 +450,13 @@ export default function App() {
             />
           </Reveal>
           <Reveal delay={340}>
-            <TodayCard focusMs={liveFocusMs} rounds={stats.rounds} tasksDone={stats.tasksDone} />
+            <TodayCard
+              focusMs={liveFocusMs}
+              rounds={stats.rounds}
+              tasksDone={stats.tasksDone}
+              week={lastWeek(stats, liveFocusMs)}
+              streak={streakOf(stats, liveFocusMs)}
+            />
           </Reveal>
         </aside>
       </main>

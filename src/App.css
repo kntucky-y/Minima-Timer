@@ -1256,3 +1256,72 @@
     display: block;
   }
 }
+
+/* ---------- Week chart ---------- */
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--s2);
+  margin-top: var(--s5);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.week__track {
+  position: relative;
+  width: 100%;
+  max-width: 28px;
+  height: 64px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+/* The bar is full height and slides up into place, so only transform
+   animates and the rounded top keeps its shape. */
+.week__bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  opacity: 0.4;
+  transform: translateY(calc((1 - var(--h)) * 100%));
+  transition: transform 600ms var(--ease);
+}
+
+.week__day[data-today] .week__bar {
+  opacity: 1;
+}
+
+.week__bar[data-empty] {
+  visibility: hidden;
+}
+
+.reveal.is-visible .week__bar {
+  animation: bar-grow 800ms var(--ease) backwards;
+  animation-delay: calc(450ms + var(--i) * 70ms);
+}
+
+@keyframes bar-grow {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.week__label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.week__day[data-today] .week__label {
+  color: var(--text);
+  font-weight: 700;
+}
