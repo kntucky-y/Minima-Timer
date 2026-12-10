@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react
 import { createBellSound } from "./bellSound";
 import { createTimer } from "./lib/timer";
 import { durationToMs, formatClock } from "./lib/time";
-import { usePersistentState } from "./lib/storage";
+import { loadJSON, saveJSON, usePersistentState } from "./lib/storage";
 import { addStats, emptyStats, sanitizeStats } from "./lib/stats";
 import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
 import Dial from "./components/Dial";
@@ -18,6 +18,9 @@ import { BellIcon, BellOffIcon, SkipIcon } from "./components/Icons";
 import "./App.css";
 
 const DEFAULT_SETTINGS = { mode: "pomodoro", autoStart: false, sound: true, duration: { h: "", m: "25", s: "" } };
+const SESSION_KEY = "minima:session";
+// A run noticed this long after its end finished while nobody was watching.
+const AWAY_MS = 60000;
 const BASE_TITLE = "Minima-Timer";
 const WORDMARK = "minima-timer";
 const endTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
@@ -56,6 +59,43 @@ function sessionMs(session, duration) {
   return TECHNIQUES[session.mode][session.kind] * 60000;
 }
 
+function sanitizeStudySession(raw) {
+  if (raw?.mode === "custom") return freshSession("custom");
+  const technique = TECHNIQUES[raw?.mode];
+  if (!technique || !["focus", "short", "long"].includes(raw.kind) || !technique[raw.kind]) return null;
+  const completed = Number.isInteger(raw.completed) && raw.completed >= 0 ? Math.min(raw.completed, 999) : 0;
+  return { mode: raw.mode, kind: raw.kind, completed };
+}
+
+// Rebuild the phase and the timer from the last visit, so a reload or a
+// closed tab picks up exactly where it left off. Anything that no longer
+// fits (a deleted task, another mode) starts fresh instead.
+function restoreSession(saved, settings, tasks) {
+  let session = null;
+  if (saved?.session?.mode === "task") {
+    const raw = saved.session;
+    const task = tasks.find((t) => t.id === raw.taskId && !t.done);
+    if (task) {
+      const minutes = Math.min(600, Math.max(1, Math.round(Number(raw.minutes)) || task.minutes));
+      const returnTo = sanitizeStudySession(raw.returnTo) ?? freshSession(settings.mode);
+      session = { mode: "task", kind: "task", taskId: task.id, minutes, returnTo };
+    }
+  } else {
+    const study = sanitizeStudySession(saved?.session);
+    if (study?.mode === settings.mode) session = study;
+  }
+  if (!session) return null;
+
+  const durationMs = sessionMs(session, settings.duration);
+  const raw = saved.clock ?? {};
+  const remainingMs = Number.isFinite(raw.remainingMs) ? Math.min(durationMs, Math.max(0, raw.remainingMs)) : durationMs;
+  let status = ["running", "paused", "finished"].includes(raw.status) ? raw.status : "idle";
+  if (status === "running" && !Number.isFinite(raw.endAt)) status = "paused";
+  const endAt = status === "running" ? Math.min(raw.endAt, Date.now() + remainingMs) : null;
+  if (status === "paused" && remainingMs <= 0) status = "idle";
+  return { session, clock: { status, durationMs, remainingMs, endAt } };
+}
+
 let toastSeq = 0;
 
 function BrandMark() {
@@ -80,15 +120,17 @@ function RoundDots({ total, done, current }) {
 
 export default function App() {
   const [settings, setSettings] = usePersistentState("minima:settings", DEFAULT_SETTINGS, sanitizeSettings);
-  const [session, setSession] = useState(() => freshSession(settings.mode));
+  const [tasks, setTasks] = usePersistentState("minima:tasks", [], sanitizeTasks);
+  const [saved] = useState(() => restoreSession(loadJSON(SESSION_KEY), settings, tasks));
+  const [session, setSession] = useState(() => saved?.session ?? freshSession(settings.mode));
   const [timer] = useState(() => {
     const t = createTimer();
-    t.load(sessionMs(freshSession(settings.mode), settings.duration));
+    if (saved) t.restore(saved.clock);
+    else t.load(sessionMs(freshSession(settings.mode), settings.duration));
     return t;
   });
   const [bell] = useState(createBellSound);
   const [toast, setToast] = useState(null);
-  const [tasks, setTasks] = usePersistentState("minima:tasks", [], sanitizeTasks);
   const [stats, setStats] = usePersistentState("minima:stats", emptyStats, sanitizeStats);
 
   const clock = useSyncExternalStore(timer.subscribe, timer.getState);
@@ -125,9 +167,12 @@ export default function App() {
     });
   };
 
-  const handleComplete = useEffectEvent(() => {
+  const handleComplete = useEffectEvent(({ lateMs }) => {
+    // Nobody heard a bell that rang while the page was closed, so skip it
+    // and don't start the next phase without them either.
+    const away = lateMs > AWAY_MS;
     try {
-      if (settings.sound) bell.playBellSound();
+      if (settings.sound && !away) bell.playBellSound();
     } catch (error) {
       console.warn("Could not play notification sound:", error);
     }
@@ -136,7 +181,7 @@ export default function App() {
       const task = tasks.find((t) => t.id === session.taskId);
       if (!task) return;
       showToast({
-        message: `Time's up for “${task.title}”.`,
+        message: away ? `Time ran out for “${task.title}” while you were away.` : `Time's up for “${task.title}”.`,
         actions: [
           { label: "Mark done", onClick: () => finishTask(task) },
           {
@@ -152,19 +197,23 @@ export default function App() {
     }
 
     if (!technique) {
-      showToast({ message: "Time's up." });
+      showToast({ message: away ? "Time ran out while you were away." : "Time's up." });
       return;
     }
     if (session.kind === "focus") setStats((s) => addStats(s, { rounds: 1 }));
     const next = nextPhase(technique, session);
-    goTo(next, { autoStart: settings.autoStart });
-    showToast({
-      tone: next.kind === "focus" ? "focus" : "rest",
-      message:
+    goTo(next, { autoStart: settings.autoStart && !away });
+    const breakText = `${technique[next.kind]} min ${next.kind === "long" ? "long " : ""}break`;
+    let message;
+    if (away) {
+      message =
         next.kind === "focus"
-          ? "Break's over. Ready for the next round?"
-          : `Nice work. Take a ${technique[next.kind]} min ${next.kind === "long" ? "long " : ""}break.`,
-    });
+          ? "Your break ended while you were away. Ready for the next round?"
+          : `Your focus round ended while you were away. Up next: a ${breakText}.`;
+    } else {
+      message = next.kind === "focus" ? "Break's over. Ready for the next round?" : `Nice work. Take a ${breakText}.`;
+    }
+    showToast({ tone: next.kind === "focus" ? "focus" : "rest", message });
   });
 
   // The timer reports each run as it ends (pause, skip, finish or switch),
@@ -174,7 +223,9 @@ export default function App() {
   });
 
   useEffect(() => {
-    timer.setHandlers({ onComplete: () => handleComplete(), onRun: (ms) => handleRun(ms) });
+    timer.setHandlers({ onComplete: (info) => handleComplete(info), onRun: (ms) => handleRun(ms) });
+    // A run restored from the last visit may have ended while the page was closed.
+    timer.sync();
     const onVisible = () => timer.sync();
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -230,6 +281,11 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const { remainingMs, endAt } = clock;
+  useEffect(() => {
+    saveJSON(SESSION_KEY, { session, clock: { status, remainingMs, endAt } });
+  }, [session, status, remainingMs, endAt]);
 
   const skip = () => goTo(nextPhase(technique, session), { autoStart: settings.autoStart });
 

@@ -17,13 +17,27 @@ function RowProgress({ clock }) {
   const from = durationMs > 0 ? remainingMs / durationMs : 0;
   return (
     <span className="task__progress" aria-hidden="true">
-      <span
+      <ProgressBar
         key={status === "running" ? endAt : "still"}
-        className="task__progress-bar"
-        data-running={status === "running" || undefined}
-        style={{ "--from": from, animationDuration: `${remainingMs}ms` }}
+        running={status === "running"}
+        from={from}
+        remainingMs={remainingMs}
+        seconds={clock.seconds}
       />
     </span>
+  );
+}
+
+function ProgressBar({ running, from, remainingMs, seconds }) {
+  // A run restored after a reload began before this bar mounted; start the
+  // animation part way through so it lines up with the dial.
+  const [elapsedMs] = useState(() => Math.max(0, remainingMs - seconds * 1000));
+  return (
+    <span
+      className="task__progress-bar"
+      data-running={running || undefined}
+      style={{ "--from": from, animationDuration: `${remainingMs}ms`, animationDelay: `${-elapsedMs}ms` }}
+    />
   );
 }
 
