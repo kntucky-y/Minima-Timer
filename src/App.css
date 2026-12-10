@@ -6,6 +6,9 @@
 }
 
 .topbar {
+  /* Above the page so the color popover isn't covered by animated content. */
+  position: relative;
+  z-index: 10;
   max-width: 1120px;
   margin: 0 auto;
   padding: var(--s4);
@@ -114,8 +117,108 @@
 }
 
 .topbar__actions {
+  position: relative;
   display: flex;
   gap: var(--s2);
+}
+
+/* ---------- Timer color picker ---------- */
+
+.accent-picker__dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--focus);
+  box-shadow: 0 0 0 3px var(--focus-wash);
+  transition: transform 250ms var(--ease);
+}
+
+.icon-btn[aria-expanded="true"] .accent-picker__dot {
+  transform: scale(1.15);
+}
+
+/* Anchored to the whole button row so it never runs off a phone screen. */
+.accent-pop {
+  position: absolute;
+  top: calc(100% + var(--s2));
+  right: 0;
+  z-index: 20;
+  padding: var(--s3) var(--s4) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lift);
+  transform-origin: top right;
+  animation: pop-in 220ms var(--ease);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+.accent-pop__title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.accent-pop__title span {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.accent-pop__swatches {
+  display: flex;
+  gap: var(--s3);
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  animation: swatch-in 360ms var(--ease) backwards;
+  animation-delay: calc(60ms + var(--i) * 40ms);
+}
+
+@keyframes swatch-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.swatch__dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--focus);
+  transition:
+    transform 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.swatch:hover .swatch__dot {
+  transform: scale(1.12);
+}
+
+.swatch input:checked + .swatch__dot {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--focus);
+}
+
+.swatch input:focus-visible + .swatch__dot {
+  outline: 2px solid var(--text);
+  outline-offset: 6px;
 }
 
 /* ---------- Buttons ---------- */

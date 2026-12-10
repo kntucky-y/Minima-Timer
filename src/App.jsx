@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { createBellSound } from "./bellSound";
+import { ACCENTS, DEFAULT_ACCENT, applyAccent } from "./lib/accents";
 import { createTimer } from "./lib/timer";
 import { durationToMs, formatClock } from "./lib/time";
 import { loadJSON, saveJSON, usePersistentState } from "./lib/storage";
@@ -7,6 +8,7 @@ import { addStats, emptyStats, lastWeek, sanitizeStats, streakOf } from "./lib/s
 import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
 import Dial from "./components/Dial";
 import Controls from "./components/Controls";
+import AccentPicker from "./components/AccentPicker";
 import DataNote from "./components/DataNote";
 import DurationInput from "./components/DurationInput";
 import ModeSwitch from "./components/ModeSwitch";
@@ -18,7 +20,13 @@ import Toast from "./components/Toast";
 import { BellIcon, BellOffIcon, SkipIcon } from "./components/Icons";
 import "./App.css";
 
-const DEFAULT_SETTINGS = { mode: "pomodoro", autoStart: false, sound: true, duration: { h: "", m: "25", s: "" } };
+const DEFAULT_SETTINGS = {
+  mode: "pomodoro",
+  accent: DEFAULT_ACCENT,
+  autoStart: false,
+  sound: true,
+  duration: { h: "", m: "25", s: "" },
+};
 const SESSION_KEY = "minima:session";
 // A run noticed this long after its end finished while nobody was watching.
 const AWAY_MS = 60000;
@@ -31,6 +39,7 @@ function sanitizeSettings(raw, fallback) {
   const duration = raw?.duration ?? fallback.duration;
   return {
     mode: MODES.some((m) => m.id === raw?.mode) ? raw.mode : fallback.mode,
+    accent: ACCENTS.some((a) => a.id === raw?.accent) ? raw.accent : fallback.accent,
     autoStart: raw?.autoStart === true,
     sound: raw?.sound !== false,
     duration: { h: digits(duration.h), m: digits(duration.m), s: digits(duration.s) },
@@ -283,6 +292,9 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // index.html set the saved color before paint; this keeps it in step.
+  useEffect(() => applyAccent(settings.accent), [settings.accent]);
+
   const { remainingMs, endAt } = clock;
   useEffect(() => {
     saveJSON(SESSION_KEY, { session, clock: { status, remainingMs, endAt } });
@@ -336,6 +348,7 @@ export default function App() {
           </span>
         </a>
         <div className="topbar__actions">
+          <AccentPicker value={settings.accent} onChange={(accent) => setSettings((s) => ({ ...s, accent }))} />
           <button
             type="button"
             className="icon-btn"
