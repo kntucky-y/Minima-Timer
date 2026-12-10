@@ -8,6 +8,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 // Long timers move the arc a fraction of a pixel per frame. Skipping repaints
 // smaller than this keeps weak devices nearly idle without visible stepping.
 const MIN_STEP_PX = 0.25;
+// How long the ring takes to wind up on load or sweep to a new phase.
+const SWEEP_MS = 850;
 
 const TICKS = Array.from({ length: 60 }, (_, i) => {
   const angle = (i / 60) * 2 * Math.PI;
@@ -81,20 +83,27 @@ export default function Dial({
 }) {
   const arcRef = useRef(null);
   const knobRef = useRef(null);
+  // The fraction of the ring last drawn. It starts empty so the ring winds up
+  // on load.
+  const shownRef = useRef(0);
 
   // The ring is painted straight onto the SVG from requestAnimationFrame, so it
   // moves smoothly without re-rendering React every frame. It is progress, not
-  // decoration, so it keeps moving even under reduced motion.
+  // decoration, so it keeps moving even under reduced motion; only the sweep
+  // between phases is skipped there.
   useLayoutEffect(() => {
     const arc = arcRef.current;
     const knob = knobRef.current;
     let lastLength = -1;
+    const running = status === "running" && endAt;
+    const fractionOf = (leftMs) => (durationMs > 0 ? Math.min(1, Math.max(0, leftMs / durationMs)) : 0);
+    const live = () => fractionOf(running ? endAt - Date.now() : remainingMs);
 
-    const paint = (leftMs) => {
-      const fraction = durationMs > 0 ? Math.min(1, Math.max(0, leftMs / durationMs)) : 0;
+    const paint = (fraction) => {
       const length = fraction * CIRCUMFERENCE;
       if (lastLength >= 0 && Math.abs(length - lastLength) < MIN_STEP_PX) return;
       lastLength = length;
+      shownRef.current = fraction;
       // The remaining arc runs from the moving edge clockwise back to 12
       // o'clock, so the edge sweeps forward like a clock hand.
       arc.setAttribute("stroke-dasharray", `${length} ${CIRCUMFERENCE}`);
@@ -103,17 +112,25 @@ export default function Dial({
       knob.setAttribute("transform", `rotate(${(1 - fraction) * 360} ${CENTER} ${CENTER})`);
     };
 
-    if (status !== "running" || !endAt) {
-      paint(remainingMs);
+    // A reset or a new phase sweeps the ring from where it was drawn to where
+    // it should be, easing into the live value if the timer is running.
+    const from = shownRef.current;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sweep = !calm && Math.abs(live() - from) > 0.01;
+    if (!sweep && !running) {
+      paint(live());
       return undefined;
     }
 
     let frame = 0;
-    const loop = () => {
-      paint(Math.max(0, endAt - Date.now()));
-      frame = requestAnimationFrame(loop);
+    const start = performance.now();
+    const loop = (now) => {
+      const t = sweep ? Math.min(1, (now - start) / SWEEP_MS) : 1;
+      const target = live();
+      paint(t < 1 ? from + (target - from) * (1 - (1 - t) ** 4) : target);
+      if (t < 1 || running) frame = requestAnimationFrame(loop);
     };
-    loop();
+    loop(start);
     return () => cancelAnimationFrame(frame);
   }, [status, durationMs, remainingMs, endAt]);
 
