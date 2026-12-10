@@ -16,7 +16,9 @@ export function applyAccent(id) {
   if (root.dataset.accent === id) return;
   // Cross-fade a change the visitor made; the first color just appears.
   if (root.dataset.accent && document.startViewTransition && !calm) {
-    document.startViewTransition(() => (root.dataset.accent = id));
+    // A quick second change skips the first fade, which rejects `ready`;
+    // the color still applies, so that's not an error.
+    document.startViewTransition(() => (root.dataset.accent = id)).ready.catch(() => {});
   } else {
     root.dataset.accent = id;
   }

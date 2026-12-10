@@ -46,7 +46,9 @@ export default function ThemeToggle() {
     }
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (document.startViewTransition && !calm) {
-      document.startViewTransition(() => applyTheme(next));
+      // A quick second toggle skips this fade and rejects `ready`; the theme
+      // still applies, so that's not an error.
+      document.startViewTransition(() => applyTheme(next)).ready.catch(() => {});
     } else {
       applyTheme(next);
     }
