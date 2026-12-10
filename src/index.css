@@ -1,7 +1,205 @@
-/* Import Inter font for better typography */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Design tokens. Components only use these, so both themes switch together. */
+:root {
+  color-scheme: light;
 
-/* CSS Reset and Base Styles */
+  --bg: #f3f5f1;
+  --surface: #ffffff;
+  --surface-2: #eaeee8;
+  /* Controls that sit on top of --surface-2, like the selected mode. */
+  --raised: #ffffff;
+  --text: #17201b;
+  --muted: #5c6660;
+  --border: #dde3db;
+  --danger: #a8483f;
+  --danger-wash: #f7e1dd;
+
+  /* Focus phases: soft sage. The base color is for rings, outlines and small
+     accent text (4.5:1 or more on --bg, --surface and its own wash), "fill"
+     for buttons, "wash" for quiet highlights. */
+  --focus: #387457;
+  --focus-fill: #c9e6d4;
+  --focus-wash: #e4f1e8;
+  /* Breaks: soft sky. */
+  --rest: #386f95;
+  --rest-fill: #cfe3f3;
+  --rest-wash: #e3eef7;
+  --on-fill: #17201b;
+
+  --shadow: 0 1px 2px rgb(23 32 27 / 0.05), 0 8px 24px rgb(23 32 27 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(23 32 27 / 0.06), 0 12px 28px rgb(23 32 27 / 0.1);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Radii scale with the element: inputs and chips small, cards large. */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 24px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  --accent: var(--focus);
+  --accent-fill: var(--focus-fill);
+  --accent-wash: var(--focus-wash);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #141716;
+  --surface: #1b1f1d;
+  --surface-2: #232825;
+  --raised: #313834;
+  --text: #eceeea;
+  --muted: #9ea7a1;
+  --border: #2d3430;
+  --danger: #e2a39b;
+  --danger-wash: #3a2624;
+
+  --focus: #93c7a8;
+  --focus-fill: #8dbf9f;
+  --focus-wash: #1f2c25;
+  --rest: #93bcd9;
+  --rest-fill: #8fb6d2;
+  --rest-wash: #1f2a33;
+  --on-fill: #141716;
+
+  /* Shadows barely show on charcoal; depth comes from surfaces and borders. */
+  --shadow: none;
+  --shadow-lift: none;
+}
+
+/* Timer colors the visitor can pick. Each is a muted focus shade paired with
+   a break shade that reads clearly against it, and each passes AA in both
+   themes. The same rules color the swatches in the picker, which carry
+   their own data-accent. */
+
+[data-accent="sage"] {
+  --focus: #387457;
+  --focus-fill: #c9e6d4;
+  --focus-wash: #e4f1e8;
+  --rest: #386f95;
+  --rest-fill: #cfe3f3;
+  --rest-wash: #e3eef7;
+}
+
+:root[data-theme="dark"][data-accent="sage"],
+:root[data-theme="dark"] [data-accent="sage"] {
+  --focus: #93c7a8;
+  --focus-fill: #8dbf9f;
+  --focus-wash: #1f2c25;
+  --rest: #93bcd9;
+  --rest-fill: #8fb6d2;
+  --rest-wash: #1f2a33;
+}
+
+[data-accent="mist"] {
+  --focus: #4d6474;
+  --focus-fill: #d3dde4;
+  --focus-wash: #e8eef1;
+  --rest: #387457;
+  --rest-fill: #c9e6d4;
+  --rest-wash: #e4f1e8;
+}
+
+:root[data-theme="dark"][data-accent="mist"],
+:root[data-theme="dark"] [data-accent="mist"] {
+  --focus: #a9bccb;
+  --focus-fill: #a3b6c4;
+  --focus-wash: #232a30;
+  --rest: #93c7a8;
+  --rest-fill: #8dbf9f;
+  --rest-wash: #1f2c25;
+}
+
+[data-accent="lilac"] {
+  --focus: #665b86;
+  --focus-fill: #dcd6ea;
+  --focus-wash: #eeebf5;
+  --rest: #387457;
+  --rest-fill: #c9e6d4;
+  --rest-wash: #e4f1e8;
+}
+
+:root[data-theme="dark"][data-accent="lilac"],
+:root[data-theme="dark"] [data-accent="lilac"] {
+  --focus: #bdb2d9;
+  --focus-fill: #b5aad1;
+  --focus-wash: #282536;
+  --rest: #93c7a8;
+  --rest-fill: #8dbf9f;
+  --rest-wash: #1f2c25;
+}
+
+[data-accent="rose"] {
+  --focus: #8a4e5b;
+  --focus-fill: #edd3d8;
+  --focus-wash: #f6e8eb;
+  --rest: #387457;
+  --rest-fill: #c9e6d4;
+  --rest-wash: #e4f1e8;
+}
+
+:root[data-theme="dark"][data-accent="rose"],
+:root[data-theme="dark"] [data-accent="rose"] {
+  --focus: #d9a7b1;
+  --focus-fill: #d1a0aa;
+  --focus-wash: #33252a;
+  --rest: #93c7a8;
+  --rest-fill: #8dbf9f;
+  --rest-wash: #1f2c25;
+}
+
+[data-accent="moss"] {
+  --focus: #5b6530;
+  --focus-fill: #dfe3c4;
+  --focus-wash: #eef0e0;
+  --rest: #386f95;
+  --rest-fill: #cfe3f3;
+  --rest-wash: #e3eef7;
+}
+
+:root[data-theme="dark"][data-accent="moss"],
+:root[data-theme="dark"] [data-accent="moss"] {
+  --focus: #c2cb93;
+  --focus-fill: #b8c18a;
+  --focus-wash: #2a2d1f;
+  --rest: #93bcd9;
+  --rest-fill: #8fb6d2;
+  --rest-wash: #1f2a33;
+}
+
+[data-accent="graphite"] {
+  --focus: #3c433f;
+  --focus-fill: #d9dddb;
+  --focus-wash: #ebeeec;
+  --rest: #4d6474;
+  --rest-fill: #d3dde4;
+  --rest-wash: #e8eef1;
+}
+
+:root[data-theme="dark"][data-accent="graphite"],
+:root[data-theme="dark"] [data-accent="graphite"] {
+  --focus: #c9cfcb;
+  --focus-fill: #c1c7c3;
+  --focus-wash: #262a28;
+  --rest: #a9bccb;
+  --rest-fill: #a3b6c4;
+  --rest-wash: #232a30;
+}
+
+[data-tone="rest"] {
+  --accent: var(--rest);
+  --accent-fill: var(--rest-fill);
+  --accent-wash: var(--rest-wash);
+}
+
 *,
 *::before,
 *::after {
@@ -13,52 +211,54 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.6;
-  font-weight: 400;
-  color: #f8fafc;
-  background: #0f172a;
-  
-  /* Modern text rendering */
-  text-rendering: optimizeLegibility;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-optical-sizing: auto;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'calt' 1;
-  
-  /* Mobile optimizations */
   -webkit-tap-highlight-color: transparent;
-  -webkit-overflow-scrolling: touch;
 }
 
-/* Remove default button styles */
-button {
+button,
+input {
+  font: inherit;
+  color: inherit;
   border: none;
   background: none;
-  font-family: inherit;
+}
+
+button {
   cursor: pointer;
 }
 
-/* Remove default input styles */
-input {
-  border: none;
-  background: none;
-  font-family: inherit;
-}
-
-input:focus {
-  outline: none;
-}
-
-/* Improve focus indicators for accessibility */
 :focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Smooth animations for reduced motion users */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Theme switches cross-fade through the View Transitions API where available. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -69,4 +269,3 @@ input:focus {
     scroll-behavior: auto !important;
   }
 }
-

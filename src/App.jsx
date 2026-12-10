@@ -1,321 +1,562 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { createBellSound } from "./bellSound";
+import { ACCENTS, DEFAULT_ACCENT, applyAccent } from "./lib/accents";
+import { createTimer } from "./lib/timer";
+import { durationToMs, formatClock } from "./lib/time";
+import { loadJSON, saveJSON, usePersistentState } from "./lib/storage";
+import { addStats, emptyStats, lastWeek, sanitizeStats, streakOf } from "./lib/stats";
+import { CUSTOM_BLURB, MODES, TECHNIQUES, freshSession, nextPhase, phaseName } from "./lib/techniques";
+import Dial from "./components/Dial";
+import Controls from "./components/Controls";
+import AccentPicker from "./components/AccentPicker";
+import DataNote from "./components/DataNote";
+import DurationInput from "./components/DurationInput";
+import ModeSwitch from "./components/ModeSwitch";
+import Reveal from "./components/Reveal";
+import TaskPanel from "./components/TaskPanel";
+import TodayCard from "./components/TodayCard";
+import ThemeToggle from "./components/ThemeToggle";
+import Toast from "./components/Toast";
+import { BellIcon, BellOffIcon, SkipIcon } from "./components/Icons";
 import "./App.css";
 
-function TimeInput({ label, value, onChange, disabled, placeholder = "00" }) {
-  return (
-    <div className="time-input">
-      <input
-        type="number"
-        min="0"
-        max={label === "Hours" ? "23" : "59"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className="time-field"
-      />
-      <label className="time-label">{label}</label>
-    </div>
-  );
-}
+const DEFAULT_SETTINGS = {
+  mode: "pomodoro",
+  accent: DEFAULT_ACCENT,
+  autoStart: false,
+  sound: true,
+  duration: { h: "", m: "25", s: "" },
+};
+const SESSION_KEY = "minima:session";
+const PARKED_KEY = "minima:parked";
+// A run noticed this long after its end finished while nobody was watching.
+const AWAY_MS = 60000;
+const BASE_TITLE = "Minima-Timer";
+const WORDMARK = "minima-timer";
+const endTimeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
-function CircularTimer({ remainingSeconds, totalSeconds, isActive }) {
-  const formatTime = (sec) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = sec % 60;
-    const pad = (v) => String(v).padStart(2, "0");
-    return { hours: pad(h), minutes: pad(m), seconds: pad(s) };
+function sanitizeSettings(raw, fallback) {
+  const digits = (v) => (typeof v === "string" && /^\d{0,2}$/.test(v) ? v : "");
+  const duration = raw?.duration ?? fallback.duration;
+  return {
+    mode: MODES.some((m) => m.id === raw?.mode) ? raw.mode : fallback.mode,
+    accent: ACCENTS.some((a) => a.id === raw?.accent) ? raw.accent : fallback.accent,
+    autoStart: raw?.autoStart === true,
+    sound: raw?.sound !== false,
+    duration: { h: digits(duration.h), m: digits(duration.m), s: digits(duration.s) },
   };
+}
 
-  const time = formatTime(remainingSeconds);
-  
-  const getProgress = (current, max) => {
-    if (!isActive || max === 0) return 0;
-    return ((max - current) / max) * 100;
-  };
+function sanitizeTasks(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((t) => t && typeof t.id === "string" && typeof t.title === "string" && t.title.trim())
+    .slice(0, 200)
+    .map((t) => ({
+      id: t.id,
+      title: t.title.slice(0, 120),
+      minutes: Math.min(600, Math.max(1, Math.round(Number(t.minutes)) || 25)),
+      done: t.done === true,
+    }));
+}
 
-  const hours = Math.floor(remainingSeconds / 3600);
-  const minutes = Math.floor((remainingSeconds % 3600) / 60);
-  const seconds = remainingSeconds % 60;
-  
-  const totalHours = Math.floor(totalSeconds / 3600);
-  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
-  const totalSecondsOnly = totalSeconds % 60;
+function newId() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
+function sessionMs(session, duration) {
+  if (session.mode === "task") return session.minutes * 60000;
+  if (session.mode === "custom") return durationToMs(duration);
+  return TECHNIQUES[session.mode][session.kind] * 60000;
+}
+
+function sanitizeStudySession(raw) {
+  if (raw?.mode === "custom") return freshSession("custom");
+  const technique = TECHNIQUES[raw?.mode];
+  if (!technique || !["focus", "short", "long"].includes(raw.kind) || !technique[raw.kind]) return null;
+  const completed = Number.isInteger(raw.completed) && raw.completed >= 0 ? Math.min(raw.completed, 999) : 0;
+  return { mode: raw.mode, kind: raw.kind, completed };
+}
+
+// Each mode and each task has its own timer, kept apart under this key.
+const slotOf = (session) => (session.mode === "task" ? `task:${session.taskId}` : session.mode);
+
+// Rebuild the phase and the timer from the last visit, so a reload or a
+// closed tab picks up exactly where it left off. Anything that no longer
+// fits (a deleted task, another mode) starts fresh instead. `mode` is the
+// study mode the session must be in.
+function restoreSession(saved, settings, tasks, mode = settings.mode) {
+  let session = null;
+  if (saved?.session?.mode === "task") {
+    const raw = saved.session;
+    const task = tasks.find((t) => t.id === raw.taskId && !t.done);
+    if (task) {
+      const minutes = Math.min(600, Math.max(1, Math.round(Number(raw.minutes)) || task.minutes));
+      const returnTo = sanitizeStudySession(raw.returnTo) ?? freshSession(settings.mode);
+      session = { mode: "task", kind: "task", taskId: task.id, minutes, returnTo };
+    }
+  } else {
+    const study = sanitizeStudySession(saved?.session);
+    if (study?.mode === mode) session = study;
+  }
+  if (!session) return null;
+
+  const durationMs = sessionMs(session, settings.duration);
+  const raw = saved.clock ?? {};
+  const remainingMs = Number.isFinite(raw.remainingMs) ? Math.min(durationMs, Math.max(0, raw.remainingMs)) : durationMs;
+  let status = ["running", "paused", "finished"].includes(raw.status) ? raw.status : "idle";
+  if (status === "running" && !Number.isFinite(raw.endAt)) status = "paused";
+  const endAt = status === "running" ? Math.min(raw.endAt, Date.now() + remainingMs) : null;
+  if (status === "paused" && remainingMs <= 0) status = "idle";
+  return { session, clock: { status, durationMs, remainingMs, endAt } };
+}
+
+// Timers set aside by switching away, checked like a restored session so a
+// deleted task or a bad value just drops out.
+function sanitizeParked(raw, settings, tasks) {
+  const parked = {};
+  if (!raw || typeof raw !== "object") return parked;
+  for (const [slot, entry] of Object.entries(raw)) {
+    const restored = restoreSession(entry, settings, tasks, slot);
+    if (!restored || slotOf(restored.session) !== slot) continue;
+    const { status, remainingMs } = restored.clock;
+    parked[slot] = { session: restored.session, clock: { status: status === "running" ? "paused" : status, remainingMs } };
+  }
+  return parked;
+}
+
+let toastSeq = 0;
+
+function BrandMark() {
   return (
-    <div className={`circular-timer ${isActive ? 'active' : ''}`}>
-      <div className="timer-circle">
-        <CircularProgress 
-          value={time.hours} 
-          progress={getProgress(hours, totalHours)}
-          label="HOURS" 
-        />
-      </div>
-      <div className="timer-circle">
-        <CircularProgress 
-          value={time.minutes} 
-          progress={getProgress(minutes, totalMinutes || 60)}
-          label="MINUTES" 
-        />
-      </div>
-      <div className="timer-circle">
-        <CircularProgress 
-          value={time.seconds} 
-          progress={getProgress(seconds, 60)}
-          label="SECONDS" 
-        />
-      </div>
-    </div>
+    <svg className="brand__mark" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" className="brand__track" />
+      <circle cx="12" cy="12" r="9" className="brand__arc" pathLength="100" transform="rotate(-90 12 12)" />
+      <circle cx="12" cy="3" r="2.4" className="brand__knob" transform="rotate(90 12 12)" />
+    </svg>
   );
 }
 
-function CircularProgress({ value, progress, label }) {
-  const radius = 70;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (progress / 100) * circumference;
-
+function RoundDots({ total, done, current }) {
   return (
-    <div className="circular-progress">
-      <svg width="160" height="160" className="progress-ring">
-        <circle
-          className="progress-ring-background"
-          cx="80"
-          cy="80"
-          r={radius}
-          strokeWidth="3"
-        />
-        <circle
-          className="progress-ring-progress"
-          cx="80"
-          cy="80"
-          r={radius}
-          strokeWidth="3"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          transform="rotate(-90 80 80)"
-        />
-      </svg>
-      <div className="progress-content">
-        <span className="progress-value">{value}</span>
-        <span className="progress-label">{label}</span>
-      </div>
+    <div className="rounds" role="img" aria-label={`${done} of ${total} rounds done`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className="rounds__dot" data-state={i < done ? "done" : i === current ? "current" : undefined} />
+      ))}
     </div>
-  );
-}
-
-function ActionButton({ children, onClick, disabled, variant = "primary", loading = false }) {
-  return (
-    <button 
-      className={`action-button ${variant} ${loading ? 'loading' : ''}`} 
-      onClick={onClick} 
-      disabled={disabled || loading}
-    >
-      <span className="button-content">
-        {loading && <div className="button-spinner"></div>}
-        {children}
-      </span>
-    </button>
   );
 }
 
 export default function App() {
-  const [hours, setHours] = useState("");
-  const [minutes, setMinutes] = useState("");
-  const [seconds, setSeconds] = useState("");
+  const [settings, setSettings] = usePersistentState("minima:settings", DEFAULT_SETTINGS, sanitizeSettings);
+  const [tasks, setTasks] = usePersistentState("minima:tasks", [], sanitizeTasks);
+  const [saved] = useState(() => restoreSession(loadJSON(SESSION_KEY), settings, tasks));
+  const [parked, setParked] = usePersistentState(PARKED_KEY, {}, (raw) => sanitizeParked(raw, settings, tasks));
+  const [session, setSession] = useState(() => saved?.session ?? freshSession(settings.mode));
+  const [timer] = useState(() => {
+    const t = createTimer();
+    if (saved) t.restore(saved.clock);
+    else t.load(sessionMs(freshSession(settings.mode), settings.duration));
+    return t;
+  });
+  const [bell] = useState(createBellSound);
+  const [toast, setToast] = useState(null);
+  // Bumped whenever something finishes, to replay the dial's burst.
+  const [burst, setBurst] = useState(0);
+  const [stats, setStats] = usePersistentState("minima:stats", emptyStats, sanitizeStats);
 
-  const [totalSeconds, setTotalSeconds] = useState(0);
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isStarting, setIsStarting] = useState(false);
-  const [theme, setTheme] = useState('dark');
-  const [endTime, setEndTime] = useState(null);
-  
-  // Bell sound reference
-  const bellSoundRef = useRef(null);
-  
-  // Initialize bell sound on component mount
-  useEffect(() => {
+  const clock = useSyncExternalStore(timer.subscribe, timer.getState);
+  const { status } = clock;
+  const technique = TECHNIQUES[session.mode] ?? null;
+  const activeTask = session.mode === "task" ? tasks.find((t) => t.id === session.taskId) : null;
+  const tone = session.kind === "short" || session.kind === "long" ? "rest" : "focus";
+  // Focus, custom and task time all count as focused time; breaks don't.
+  const isFocusTime = tone === "focus";
+
+  const showToast = (next) => setToast({ id: ++toastSeq, ...next });
+
+  const goTo = (next, { autoStart = false } = {}) => {
+    // A question about the old phase (like "Mark done?") no longer applies.
+    setToast((current) => (current?.actions ? null : current));
+    setSession(next);
+    timer.load(sessionMs(next, settings.duration), { autoStart });
+  };
+
+  const unpark = (slot) =>
+    setParked((p) => {
+      if (!(slot in p)) return p;
+      const rest = { ...p };
+      delete rest[slot];
+      return rest;
+    });
+
+  // Switch to another timer. The one being left is paused and set aside with
+  // its phase and time left, unless it is finished for good, and the one
+  // switched to comes back exactly as it was left, or fresh.
+  const switchTo = (fresh, { autoStart = false, keepCurrent = true } = {}) => {
+    // Pausing first ends the run, so its focus time is credited.
+    timer.pause();
+    const leaving = slotOf(session);
+    const entering = slotOf(fresh);
+    const left = timer.getState();
+    const back = entering === leaving ? null : restoreSession(parked[entering], settings, tasks, fresh.mode);
+    let next = fresh;
+    // A task resumed from somewhere new returns there afterwards.
+    if (back) next = fresh.mode === "task" ? { ...back.session, returnTo: fresh.returnTo } : back.session;
+
+    setParked((p) => {
+      const rest = { ...p };
+      if (keepCurrent) rest[leaving] = { session, clock: { status: left.status, remainingMs: left.remainingMs } };
+      else delete rest[leaving];
+      delete rest[entering];
+      return rest;
+    });
+    setToast((current) => (current?.actions ? null : current));
+    setSession(next);
+    if (back) timer.restore(back.clock);
+    else timer.load(sessionMs(next, settings.duration));
+    if (autoStart) timer.start();
+  };
+
+  // Leaving a task timer returns to whichever technique was on before it.
+  const leaveTask = (options) => switchTo(freshSession(session.returnTo?.mode ?? settings.mode), options);
+
+  const setDone = (task, done) => {
+    if (task.done !== done) setStats((s) => addStats(s, { tasksDone: done ? 1 : -1 }));
+    if (done) unpark(`task:${task.id}`);
+    setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, done } : t)));
+  };
+
+  const finishTask = (task) => {
+    const spare = clock.status === "finished" ? 0 : timer.getState().seconds;
+    setBurst((n) => n + 1);
+    setDone(task, true);
+    leaveTask({ keepCurrent: false });
+    showToast({
+      message: spare > 0 ? `“${task.title}” done with ${formatClock(spare)} to spare.` : `“${task.title}” is done. Nice.`,
+    });
+  };
+
+  const handleComplete = useEffectEvent(({ lateMs }) => {
+    // Nobody heard a bell that rang while the page was closed, so skip it
+    // and don't start the next phase without them either.
+    const away = lateMs > AWAY_MS;
+    if (!away) setBurst((n) => n + 1);
     try {
-      bellSoundRef.current = createBellSound();
+      if (settings.sound && !away) bell.playBellSound();
     } catch (error) {
-      console.warn('Audio context not available:', error);
+      console.warn("Could not play notification sound:", error);
     }
+
+    if (session.mode === "task") {
+      const task = tasks.find((t) => t.id === session.taskId);
+      if (!task) return;
+      showToast({
+        message: away ? `Time ran out for “${task.title}” while you were away.` : `Time's up for “${task.title}”.`,
+        actions: [
+          { label: "Mark done", onClick: () => finishTask(task) },
+          {
+            label: "+5 min",
+            onClick: () => {
+              setToast(null);
+              goTo({ ...session, minutes: 5 }, { autoStart: true });
+            },
+          },
+        ],
+      });
+      return;
+    }
+
+    if (!technique) {
+      showToast({ message: away ? "Time ran out while you were away." : "Time's up." });
+      return;
+    }
+    if (session.kind === "focus") setStats((s) => addStats(s, { rounds: 1 }));
+    const next = nextPhase(technique, session);
+    goTo(next, { autoStart: settings.autoStart && !away });
+    const breakText = `${technique[next.kind]} min ${next.kind === "long" ? "long " : ""}break`;
+    let message;
+    if (away) {
+      message =
+        next.kind === "focus"
+          ? "Your break ended while you were away. Ready for the next round?"
+          : `Your focus round ended while you were away. Up next: a ${breakText}.`;
+    } else {
+      message = next.kind === "focus" ? "Break's over. Ready for the next round?" : `Nice work. Take a ${breakText}.`;
+    }
+    showToast({ tone: next.kind === "focus" ? "focus" : "rest", message });
+  });
+
+  // The timer reports each run as it ends (pause, skip, finish or switch),
+  // before the session changes, so the time lands on the phase it belongs to.
+  const handleRun = useEffectEvent((ms) => {
+    if (isFocusTime) setStats((s) => addStats(s, { focusMs: ms }));
+  });
+
+  useEffect(() => {
+    timer.setHandlers({ onComplete: (info) => handleComplete(info), onRun: (ms) => handleRun(ms) });
+    // A run restored from the last visit may have ended while the page was closed.
+    timer.sync();
+    const onVisible = () => timer.sync();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [timer]);
+
+  const selectMode = (mode) => {
+    setSettings((s) => ({ ...s, mode }));
+    switchTo(freshSession(mode));
+  };
+
+  // Editing the duration previews it on the dial straight away.
+  const changeDuration = (duration) => {
+    setSettings((s) => ({ ...s, duration }));
+    timer.load(durationToMs(duration));
+  };
+
+  const toggle = () => {
+    if (status === "running") return timer.pause();
+    bell.unlock();
+    timer.start();
+  };
+
+  const addTask = ({ title, minutes }) => setTasks((list) => [...list, { id: newId(), title, minutes, done: false }]);
+
+  const startTask = (task) => {
+    if (task.id === activeTask?.id && status !== "finished") return toggle();
+    bell.unlock();
+    setToast(null);
+    const returnTo = session.mode === "task" ? session.returnTo : session;
+    switchTo({ mode: "task", kind: "task", taskId: task.id, minutes: task.minutes, returnTo }, { autoStart: true });
+  };
+
+  const toggleDone = (task) => {
+    if (task.id === activeTask?.id && !task.done) return finishTask(task);
+    setDone(task, !task.done);
+  };
+
+  const deleteTask = (task) => {
+    if (task.id === activeTask?.id) leaveTask({ keepCurrent: false });
+    unpark(`task:${task.id}`);
+    setTasks((list) => list.filter((t) => t.id !== task.id));
+  };
+
+  // Space starts or pauses from anywhere except controls that use it themselves.
+  const handleKey = useEffectEvent((event) => {
+    if (event.code !== "Space" || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target.closest?.("input, textarea, select, button, a, label, [contenteditable]")) return;
+    event.preventDefault();
+    toggle();
+  });
+
+  useEffect(() => {
+    const onKey = (event) => handleKey(event);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const hasTime = useCallback(() => {
-    const h = parseInt(hours || "0", 10);
-    const m = parseInt(minutes || "0", 10);
-    const s = parseInt(seconds || "0", 10);
-    return (h > 0 || m > 0 || s > 0) && !isNaN(h) && !isNaN(m) && !isNaN(s);
-  }, [hours, minutes, seconds]);
+  // index.html set the saved color before paint; this keeps it in step.
+  useEffect(() => applyAccent(settings.accent), [settings.accent]);
 
-
-
-  const handleStart = async () => {
-    if (isRunning && !isPaused) {
-      // Pausing the timer
-      const now = Date.now();
-      const remaining = endTime ? Math.max(0, Math.ceil((endTime - now) / 1000)) : 0;
-      setRemainingSeconds(remaining);
-      setEndTime(null);
-      setIsPaused(true);
-      setIsRunning(false);
-      return;
-    }
-
-    if (isPaused) {
-      // Resuming the timer
-      const now = Date.now();
-      const remaining = Math.max(0, remainingSeconds);
-      setEndTime(now + remaining * 1000);
-      setIsPaused(false);
-      setIsRunning(true);
-      return;
-    }
-
-    setIsStarting(true);
-    
-    await new Promise(resolve => setTimeout(resolve, 300));
-
-    const h = Math.max(0, parseInt(hours || "0", 10));
-    const m = Math.max(0, parseInt(minutes || "0", 10));
-    const s = Math.max(0, parseInt(seconds || "0", 10));
-
-    const total = h * 3600 + m * 60 + s;
-
-    if (total <= 0 || isNaN(total)) {
-      setIsStarting(false);
-      return;
-    }
-
-    setTotalSeconds(total);
-    setRemainingSeconds(total);
-    const now = Date.now();
-    setEndTime(now + (total * 1000));
-    setIsRunning(true);
-    setIsPaused(false);
-    setIsStarting(false);
-  };
-
-  const handleReset = () => {
-    setIsRunning(false);
-    setIsPaused(false);
-    setRemainingSeconds(0);
-    setTotalSeconds(0);
-    setEndTime(null);
-  };
-
+  const { remainingMs, endAt } = clock;
   useEffect(() => {
-    if (!isRunning || isPaused || !endTime) return;
+    saveJSON(SESSION_KEY, { session, clock: { status, remainingMs, endAt } });
+  }, [session, status, remainingMs, endAt]);
 
-    const updateTimer = () => {
-      const now = Date.now();
-      const remaining = Math.max(0, Math.ceil((endTime - now) / 1000));
-      
-      setRemainingSeconds(remaining);
-      
-      if (remaining <= 0) {
-        setIsRunning(false);
-        setIsPaused(false);
-        setEndTime(null);
-        
-        // Play notification sound when timer completes
-        if (bellSoundRef.current) {
-          try {
-            bellSoundRef.current.playBellSound();
-          } catch (error) {
-            console.warn('Could not play notification sound:', error);
-          }
-        }
-      }
-    };
+  const skip = () => goTo(nextPhase(technique, session), { autoStart: settings.autoStart });
 
-    // Update immediately
-    updateTimer();
-    
-    // Use a shorter interval for smoother updates and better accuracy
-    const intervalId = setInterval(updateTimer, 100);
+  let label = "Timer";
+  if (technique) label = phaseName(technique, session.kind);
+  else if (status === "finished") label = "Time's up";
+  else if (activeTask) label = "Task";
 
-    return () => clearInterval(intervalId);
-  }, [isRunning, isPaused, endTime]);
+  // Keep the countdown visible from other tabs while studying elsewhere.
+  useEffect(() => {
+    if (status === "running") document.title = `${formatClock(clock.seconds)} · ${label}`;
+    else if (status === "paused") document.title = `Paused ${formatClock(clock.seconds)} · ${label}`;
+    else if (status === "finished") document.title = `Time's up · ${BASE_TITLE}`;
+    else document.title = BASE_TITLE;
+  }, [status, clock.seconds, label]);
 
-  const getButtonText = () => {
-    if (isStarting) return "Starting...";
-    if (isRunning && !isPaused) return "Pause";
-    if (isPaused) return "Resume";
-    return "Start";
-  };
+  let sublabel = null;
+  if (status === "running") sublabel = `Ends ${endTimeFormat.format(clock.endAt)}`;
+  else if (status === "paused") sublabel = "Paused";
+  else if (technique && !technique.longEvery) {
+    sublabel = session.kind === "focus" ? `Session ${session.completed + 1}` : `Session ${session.completed} done`;
+  }
+
+  let rounds = null;
+  if (technique?.longEvery) {
+    const n = technique.longEvery;
+    const done = session.kind === "focus" ? session.completed % n : ((session.completed - 1) % n) + 1;
+    rounds = <RoundDots total={n} done={done} current={session.kind === "focus" ? done : -1} />;
+  }
+
+  // What the task list and mode switch show for timers set aside.
+  const parkedTasks = {};
+  const pausedModes = [];
+  for (const { session: s, clock: c } of Object.values(parked)) {
+    if (s.mode === "task") {
+      parkedTasks[s.taskId] = {
+        status: c.status,
+        durationMs: s.minutes * 60000,
+        remainingMs: c.remainingMs,
+        endAt: null,
+        seconds: Math.ceil(c.remainingMs / 1000),
+      };
+    } else if (c.status === "paused") pausedModes.push(s.mode);
+  }
+
+  const durationMs = sessionMs(session, settings.duration);
+  // Include the run in progress so the total grows while the timer runs.
+  const liveFocusMs =
+    stats.focusMs + (isFocusTime && status === "running" ? Math.max(0, clock.remainingMs - clock.seconds * 1000) : 0);
 
   return (
-    <div className={`app theme-${theme}`}>
-      <div className="timer-container">
-        <div className="theme-controls">
-          <button 
-            className={`theme-btn ${theme === 'dark' ? 'active' : ''}`} 
-            onClick={() => setTheme('dark')}
+    <div className="app">
+      <header className="topbar enter" style={{ "--i": 0 }}>
+        <a className="brand" href="/" aria-label="Minima Timer home">
+          <BrandMark />
+          <span className="brand__word" aria-hidden="true">
+            {WORDMARK.split("").map((char, i) => (
+              <span key={i} style={{ "--i": i }}>
+                {char}
+              </span>
+            ))}
+          </span>
+        </a>
+        <div className="topbar__actions">
+          <AccentPicker value={settings.accent} onChange={(accent) => setSettings((s) => ({ ...s, accent }))} />
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setSettings((s) => ({ ...s, sound: !s.sound }))}
+            aria-label={settings.sound ? "Mute the bell" : "Unmute the bell"}
+            title={settings.sound ? "Mute the bell" : "Unmute the bell"}
           >
-            Dark
+            <span key={String(settings.sound)} className="icon-swap">
+              {settings.sound ? <BellIcon /> : <BellOffIcon />}
+            </span>
           </button>
-          <button 
-            className={`theme-btn ${theme === 'light' ? 'active' : ''}`} 
-            onClick={() => setTheme('light')}
-          >
-            Light
-          </button>
+          <ThemeToggle />
         </div>
+      </header>
 
-        <div className="time-inputs">
-          <TimeInput
-            label="HOURS"
-            value={hours}
-            onChange={setHours}
-            disabled={isRunning}
-            placeholder="00"
-          />
-          <TimeInput
-            label="MINUTES"
-            value={minutes}
-            onChange={setMinutes}
-            disabled={isRunning}
-            placeholder="00"
-          />
-          <TimeInput
-            label="SECONDS"
-            value={seconds}
-            onChange={setSeconds}
-            disabled={isRunning}
-            placeholder="00"
-          />
-        </div>
+      <main className="layout">
+        <section className="stage" data-tone={tone} aria-label="Timer">
+          <div className="stage__head enter" style={{ "--i": 1 }}>
+            <ModeSwitch value={session.mode} onChange={selectMode} paused={pausedModes} />
+            {activeTask ? (
+              <div key="task" className="now-task">
+                <p className="now-task__text">
+                  <span className="now-task__label">Working on</span>
+                  <span className="now-task__title">{activeTask.title}</span>
+                </p>
+                <button type="button" className="link-btn" onClick={leaveTask}>
+                  Back to {MODES.find((m) => m.id === (session.returnTo?.mode ?? settings.mode))?.name}
+                </button>
+              </div>
+            ) : (
+              <p key={session.mode} className="mode-blurb">
+                {technique ? technique.blurb : CUSTOM_BLURB}
+              </p>
+            )}
+          </div>
 
-        <CircularTimer 
-          remainingSeconds={remainingSeconds}
-          totalSeconds={totalSeconds}
-          isActive={isRunning || isPaused}
-        />
+          <div className="enter enter--dial" style={{ "--i": 2 }}>
+            <Dial
+              status={status}
+              durationMs={clock.durationMs}
+              remainingMs={clock.remainingMs}
+              endAt={clock.endAt}
+              seconds={clock.seconds}
+              label={label}
+              sublabel={sublabel}
+              tone={tone}
+              burst={burst}
+            >
+              {rounds}
+            </Dial>
+          </div>
 
-        <div className="timer-controls">
-          <ActionButton
-            onClick={handleStart}
-            disabled={!hasTime() && !isPaused}
-            loading={isStarting}
-            variant="primary"
-          >
-            {getButtonText()}
-          </ActionButton>
-          
-          <ActionButton
-            onClick={handleReset}
-            disabled={!totalSeconds}
-            variant="secondary"
-          >
-            Reset
-          </ActionButton>
-        </div>
-      </div>
+          <div className="enter" style={{ "--i": 3 }}>
+            <Controls
+              status={status}
+              canStart={durationMs > 0}
+              onToggle={toggle}
+              onReset={() => timer.reset()}
+              extra={
+                technique && (
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--lg"
+                    onClick={skip}
+                    aria-label={session.kind === "focus" ? "Skip to break" : "Skip to focus"}
+                    title={session.kind === "focus" ? "Skip to break" : "Skip to focus"}
+                  >
+                    <SkipIcon />
+                  </button>
+                )
+              }
+            />
+          </div>
+
+          <div className="enter" style={{ "--i": 4 }}>
+            {technique ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.autoStart}
+                className="switch"
+                onClick={() => setSettings((s) => ({ ...s, autoStart: !s.autoStart }))}
+              >
+                <span className="switch__track" aria-hidden="true">
+                  <span className="switch__thumb" />
+                </span>
+                Start the next phase automatically
+              </button>
+            ) : session.mode === "custom" ? (
+              <DurationInput
+                value={settings.duration}
+                onChange={changeDuration}
+                disabled={status === "running" || status === "paused"}
+              />
+            ) : null}
+          </div>
+
+          <p className="hint enter" style={{ "--i": 5 }}>
+            Press <kbd>Space</kbd> to start or pause
+          </p>
+        </section>
+
+        <aside className="side">
+          <Reveal delay={240}>
+            <TaskPanel
+              tasks={tasks}
+              activeId={activeTask?.id}
+              clock={clock}
+              parked={parkedTasks}
+              onAdd={addTask}
+              onStart={startTask}
+              onToggleDone={toggleDone}
+              onDelete={deleteTask}
+              onClearDone={() => setTasks((list) => list.filter((t) => !t.done))}
+            />
+          </Reveal>
+          <Reveal delay={340}>
+            <TodayCard
+              focusMs={liveFocusMs}
+              rounds={stats.rounds}
+              tasksDone={stats.tasksDone}
+              week={lastWeek(stats, liveFocusMs)}
+              streak={streakOf(stats, liveFocusMs)}
+            />
+          </Reveal>
+        </aside>
+      </main>
+
+      <DataNote />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

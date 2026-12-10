@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/readme/banner.webp" width="100%" alt="Minima Timer: a calm, precise countdown timer" />
+<img src=".github/readme/banner.webp" width="100%" alt="minima-timer: a calm study timer with Pomodoro, task time limits and a draining dial" />
 
 <br />
 
@@ -13,25 +13,43 @@
 
 <br />
 
-**Minima Timer** is a countdown timer that stays out of the way. Enter hours, minutes and
-seconds, press start, and three rings count down with you. When time is up, a soft bell plays.
+**minima-timer** is a calm study timer that stays out of the way. Pick a technique such as
+Pomodoro, or set your own time, and one dial drains clockwise as the time runs down. Give your
+tasks time limits, pick a soft color for the timer, and see how much you focused this week.
+When time is up, a soft bell plays. Everything is saved in your browser, so a reload picks up
+right where you left off.
 
 ## Screenshots
 
 <p align="center">
-  <img src=".github/readme/dark.webp" width="50%" alt="Minima Timer running in the dark theme" /><!--
-  --><img src=".github/readme/light.webp" width="50%" alt="Minima Timer running in the light theme" />
+  <img src=".github/readme/dark.webp" width="50%" alt="minima-timer in the dark theme, partway through a Pomodoro focus round" /><!--
+  --><img src=".github/readme/light.webp" width="50%" alt="minima-timer in the light theme, running a timer for a task" />
 </p>
 
 ## Features
 
-- **Hours, minutes and seconds** inputs, each with its own circular progress ring
-- **Start, pause, resume and reset**; resuming picks up where you paused
+- **Study techniques.** Pomodoro (25/5, with a 15 minute break every fourth round), 52/17 and
+  90/20 cycle between focus and breaks on their own. Skip a phase, or have the next one start
+  automatically
+- **Custom timer** with hours, minutes and seconds, plus quick picks from 5 minutes to an hour
+- **Tasks with time limits.** Add a task, give it minutes, and press play to run its timer.
+  When time is up, mark it done or add five minutes
+- **Today and this week.** Focused time, finished rounds and tasks done for today, a bar chart
+  of the last seven days, and a streak once you focus on more than one day in a row
+- **Timer colors.** Six muted palettes (Sage, Mist, Lilac, Rose, Moss and Graphite), each
+  checked for WCAG AA contrast in both themes
+- **A smooth dial on any device.** The ring starts full and drains clockwise from 12 o'clock.
+  It is painted with `requestAnimationFrame` and skips repaints too small to see, so slow
+  phones stay smooth
 - **No drift.** Remaining time is computed from timestamps rather than by counting ticks, so a
-  busy tab does not slow the clock down
-- **Light and dark themes**, switchable from the top of the page
+  busy or background tab does not slow the clock down
+- **Light and dark themes** that follow your system, with a toggle that remembers your choice
+- **Keyboard friendly.** Press Space to start or pause; the countdown also shows in the tab title
 - **A synthesised bell.** Three short sine "tings" generated with the Web Audio API, so there is
-  no audio file to load
+  no audio file to load. Mute it from the header
+- **Picks up where you left off.** The running timer, your mode and color, tasks, a half-typed
+  task and your focus history are kept in `localStorage`. A round that ends while the page is
+  closed is still counted. Nothing leaves your browser, and a footer button clears it all
 
 ## Getting started
 
@@ -48,16 +66,23 @@ npm run dev
 | `npm run lint` | Run ESLint |
 
 > [!NOTE]
-> The bell uses the Web Audio API, and some browsers only allow audio after a user gesture on
-> the page.
+> The bell uses the Web Audio API. Browsers only allow audio after a user gesture, so the bell
+> is unlocked when you first press Start.
 
 ## Project structure
 
 ```text
-src/App.jsx        timer logic and UI
-src/App.css        component styles
-src/index.css      base styles and resets
-src/bellSound.js   Web Audio bell
+src/App.jsx            app state: modes, tasks, stats and wiring
+src/App.css            component styles
+src/index.css          design tokens for both themes, base styles
+src/bellSound.js       Web Audio bell
+src/lib/timer.js       wall-clock countdown engine, outside React
+src/lib/techniques.js  study techniques and phase order
+src/lib/stats.js       today's totals and 60 days of focus history
+src/lib/accents.js     timer color list
+src/lib/storage.js     localStorage helpers
+src/lib/time.js        time formatting
+src/components/        Dial, Controls, ModeSwitch, TaskPanel, TodayCard and friends
 ```
 
 ## License
