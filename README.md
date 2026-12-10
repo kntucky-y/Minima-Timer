@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/readme/banner.webp" width="100%" alt="minima-timer: a calm study timer with Pomodoro, task time limits and a draining dial" />
+<img src=".github/readme/hero.webp" width="100%" alt="minima-timer: a calm study timer with Pomodoro, task time limits and a draining dial" />
 
 <br />
 
@@ -22,8 +22,8 @@ in your browser, so a reload picks up right where you left off.
 ## Screenshots
 
 <p align="center">
-  <img src=".github/readme/dark.webp" width="50%" alt="minima-timer in the dark theme, partway through a Pomodoro focus round" /><!--
-  --><img src=".github/readme/light.webp" width="50%" alt="minima-timer in the light theme, running a timer for a task" />
+  <img src=".github/readme/dark-pomodoro.webp" width="50%" alt="minima-timer in the dark theme, partway through a Pomodoro focus round" /><!--
+  --><img src=".github/readme/light-tasks.webp" width="50%" alt="minima-timer in the light theme, running a task while another task and a Pomodoro wait paused" />
 </p>
 
 ## Features
