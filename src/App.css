@@ -443,6 +443,7 @@
 
 /* Fixed-width cells stop the digits shifting as they change. */
 .digit {
+  position: relative;
   display: inline-block;
   width: 0.6em;
   overflow: hidden;
@@ -451,7 +452,13 @@
 
 .digit__face {
   display: inline-block;
-  animation: digit-roll 360ms var(--ease);
+  animation: digit-roll 420ms var(--ease);
+}
+
+.digit__face--out {
+  position: absolute;
+  inset: 0;
+  animation: digit-out 420ms var(--ease) forwards;
 }
 
 .clock__sep {
@@ -465,7 +472,14 @@
 @keyframes digit-roll {
   from {
     opacity: 0;
-    transform: translateY(-50%);
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes digit-out {
+  to {
+    opacity: 0;
+    transform: translateY(70%);
   }
 }
 

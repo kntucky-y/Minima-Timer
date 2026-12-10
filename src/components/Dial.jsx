@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { formatClock, formatSpoken } from "../lib/time";
 
 const SIZE = 320;
@@ -27,10 +27,19 @@ const TICKS = Array.from({ length: 60 }, (_, i) => {
 });
 
 function Digit({ value }) {
-  // Keying the inner span by its value remounts it on change, which replays
-  // the CSS roll-in. Only the digits that changed animate.
+  // Like an odometer: the old digit rolls out below as the new one drops in.
+  // Keying each face by value remounts it, which replays its CSS animation,
+  // so only digits that changed move.
+  const [faces, setFaces] = useState({ current: value, previous: null });
+  if (faces.current !== value) setFaces({ current: value, previous: faces.current });
+
   return (
     <span className="digit">
+      {faces.previous !== null && (
+        <span key={`out-${faces.previous}-${value}`} className="digit__face digit__face--out">
+          {faces.previous}
+        </span>
+      )}
       <span key={value} className="digit__face">
         {value}
       </span>
