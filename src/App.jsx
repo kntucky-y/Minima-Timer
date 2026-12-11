@@ -17,7 +17,7 @@ import TaskPanel from "./components/TaskPanel";
 import TodayCard from "./components/TodayCard";
 import ThemeToggle from "./components/ThemeToggle";
 import Toast from "./components/Toast";
-import { BellIcon, BellOffIcon, SkipIcon } from "./components/Icons";
+import { BellIcon, BellOffIcon, GitHubIcon, SkipIcon } from "./components/Icons";
 import "./App.css";
 
 const DEFAULT_SETTINGS = {
@@ -554,7 +554,16 @@ export default function App() {
         </aside>
       </main>
 
-      <DataNote />
+      <footer className="site-footer">
+        <DataNote />
+        <p className="credit">
+          Made by{" "}
+          <a className="credit__link" href="https://github.com/kntucky-y" target="_blank" rel="noreferrer">
+            <GitHubIcon size={14} />
+            kntucky-y
+          </a>
+        </p>
+      </footer>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
