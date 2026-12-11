@@ -19,7 +19,7 @@ export default function DataNote() {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <footer className="data-note">
+    <div className="data-note">
       {confirming ? (
         <p className="data-note__text" role="alert">
           Delete your tasks, stats and settings from this browser?
@@ -40,6 +40,6 @@ export default function DataNote() {
           </button>
         </p>
       )}
-    </footer>
+    </div>
   );
 }

@@ -88,10 +88,12 @@ src/lib/time.js        time formatting
 src/components/        Dial, Controls, ModeSwitch, TaskPanel, TodayCard and friends
 ```
 
+## Made by
+
+<a href="https://github.com/kntucky-y"><img src="https://github.com/kntucky-y.png?size=128" width="64" height="64" alt="kntucky-y on GitHub" /></a>
+
+**Kent Jester Gatchalian** ([@kntucky-y](https://github.com/kntucky-y))
+
 ## License
 
 [MIT](LICENSE) © 2026 Kent Jester Gatchalian
-
-<br />
-
-<p align="center"><sub>Built in Cebu by <a href="https://github.com/kntucky-y">Kent Jester Gatchalian</a></sub></p>
