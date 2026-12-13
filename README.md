@@ -48,8 +48,9 @@ in your browser, so a reload picks up right where you left off.
   busy or background tab does not slow the clock down
 - **Light and dark themes** that follow your system, with a toggle that remembers your choice
 - **Keyboard friendly.** Press Space to start or pause; the countdown also shows in the tab title
-- **A synthesised bell.** Three short sine "tings" generated with the Web Audio API, so there is
-  no audio file to load. Mute it from the header
+- **Customisable alarm sounds.** Choose a classic bell, double chime or digital beep, and preview
+  your choice. Sounds are generated with the Web Audio API, so there are no audio files to load.
+  Open the speaker menu to mute or unmute them
 - **Picks up where you left off.** The running timer, your mode and color, tasks, a half-typed
   task and your focus history are kept in `localStorage`. A round that ends while the page is
   closed is still counted. Nothing leaves your browser, and a footer button clears it all
@@ -79,6 +80,7 @@ src/App.jsx            app state: modes, tasks, stats and wiring
 src/App.css            component styles
 src/index.css          design tokens for both themes, base styles
 src/bellSound.js       Web Audio bell
+src/components/SoundPicker.jsx  alarm sound picker
 src/lib/timer.js       wall-clock countdown engine, outside React
 src/lib/techniques.js  study techniques and phase order
 src/lib/stats.js       today's totals and 60 days of focus history

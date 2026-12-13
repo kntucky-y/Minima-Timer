@@ -1,4 +1,9 @@
-// Three high-pitched "ting" sounds - Web Audio API implementation
+export const ALARM_SOUNDS = [
+  { id: "bell", label: "Classic Bell" },
+  { id: "chime", label: "Double Chime" },
+  { id: "digital", label: "Digital Beep" },
+];
+
 export const createBellSound = () => {
   let audioContext = null;
 
@@ -11,34 +16,45 @@ export const createBellSound = () => {
     if (audioContext.state !== 'running') audioContext.resume().catch(() => {});
   };
 
-  const playBellSound = () => {
+  const playTone = (frequency, delay, duration, type = "sine", volume = 0.45) => {
+    const startTime = audioContext.currentTime + delay;
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, startTime);
+
+    gainNode.gain.setValueAtTime(0, startTime);
+    gainNode.gain.linearRampToValueAtTime(volume, startTime + 0.01);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration);
+  };
+
+  const playSound = (soundId) => {
     unlock();
     if (!audioContext) return;
-    const now = audioContext.currentTime;
 
-    // Play three high-pitched "ting" sounds
+    if (soundId === "chime") {
+      playTone(1046.5, 0, 0.7, "sine", 0.4);
+      playTone(783.99, 0.32, 0.8, "sine", 0.35);
+      return;
+    }
+
+    if (soundId === "digital") {
+      [880, 880, 1174.66].forEach((frequency, index) => {
+        playTone(frequency, index * 0.18, 0.12, "triangle", 0.3);
+      });
+      return;
+    }
+
     for (let i = 0; i < 3; i++) {
-      const delay = i * 0.4; // 400ms between each ting
-
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-
-      // High-pitched frequency for clear "ting" sound
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(2200, now + delay);
-
-      // Sharp envelope: quick attack, fast decay for crisp "ting"
-      gainNode.gain.setValueAtTime(0, now + delay);
-      gainNode.gain.linearRampToValueAtTime(0.6, now + delay + 0.01);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, now + delay + 0.25);
-
-      oscillator.start(now + delay);
-      oscillator.stop(now + delay + 0.25);
+      playTone(2200, i * 0.4, 0.25, "sine", 0.6);
     }
   };
 
-  return { unlock, playBellSound };
+  return { unlock, playSound };
 };
