@@ -178,8 +178,8 @@
   top: calc(100% + var(--s2));
   right: 0;
   z-index: 20;
-  width: min(320px, calc(100vw - 32px));
-  padding: var(--s3) var(--s4) var(--s4);
+  width: min(340px, calc(100vw - 32px));
+  padding: var(--s4) var(--s5) var(--s5);
   border-radius: var(--r-md);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -191,14 +191,34 @@
 .sound-pop__controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s2);
+  gap: var(--s3);
+}
+
+.sound-pop__select-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.sound-pop__select-wrap::after {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-70%) rotate(45deg);
 }
 
 .sound-pop__select {
   width: 100%;
+  padding-right: 2.5rem;
   color: var(--text);
   font: inherit;
   font-size: 0.875rem;
+  appearance: none;
   cursor: pointer;
 }
 

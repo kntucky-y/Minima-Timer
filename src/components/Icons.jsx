@@ -83,10 +83,10 @@ export const CheckIcon = (props) => (
   </Icon>
 );
 
-export const SoundIcon = (props) => (
+export const SoundIcon = ({ muted = false, ...props }) => (
   <Icon {...props}>
     <path d="M4 10v4h3l4 3V7l-4 3H4Z" />
-    <path d="M15 9a5 5 0 0 1 0 6M17.5 6.5a8.5 8.5 0 0 1 0 11" />
+    {muted ? <path d="m15 9 6 6m0-6-6 6" /> : <path d="M15 9a5 5 0 0 1 0 6M17.5 6.5a8.5 8.5 0 0 1 0 11" />}
   </Icon>
 );
 

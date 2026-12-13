@@ -8,7 +8,7 @@ export default function SoundPicker({ value, onChange, onPreview, muted, onToggl
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const current = ALARM_SOUNDS.find((sound) => sound.id === value) ?? ALARM_SOUNDS[0];
-  const label = "Sound settings";
+  const label = muted ? "Sound settings, muted" : "Sound settings";
 
   useEffect(() => {
     if (!open) return undefined;
@@ -41,7 +41,7 @@ export default function SoundPicker({ value, onChange, onPreview, muted, onToggl
         title={label}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
-        <SoundIcon />
+        <SoundIcon muted={muted} />
       </button>
       {open && (
         <div id={`${id}-pop`} className="sound-pop">
@@ -49,17 +49,19 @@ export default function SoundPicker({ value, onChange, onPreview, muted, onToggl
             Alarm sound <span>{current.label}</span>
           </p>
           <div className="sound-pop__controls">
-            <label className="sr-only" htmlFor={`${id}-select`}>Choose an alarm sound</label>
-            <select
-              id={`${id}-select`}
-              className="field sound-pop__select"
-              value={value}
-              onChange={(event) => onChange(event.target.value)}
-            >
-              {ALARM_SOUNDS.map((sound) => (
-                <option key={sound.id} value={sound.id}>{sound.label}</option>
-              ))}
-            </select>
+            <div className="sound-pop__select-wrap">
+              <label className="sr-only" htmlFor={`${id}-select`}>Choose an alarm sound</label>
+              <select
+                id={`${id}-select`}
+                className="field sound-pop__select"
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+              >
+                {ALARM_SOUNDS.map((sound) => (
+                  <option key={sound.id} value={sound.id}>{sound.label}</option>
+                ))}
+              </select>
+            </div>
             <button type="button" className="sound-pop__preview" onClick={onPreview}>
               Preview
             </button>
