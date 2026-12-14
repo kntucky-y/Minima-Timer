@@ -266,8 +266,9 @@
 }
 
 .accent-pop__swatches {
-  display: flex;
-  gap: var(--s3);
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: var(--s2);
 }
 
 .swatch {

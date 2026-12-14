@@ -6,6 +6,10 @@ export const ACCENTS = [
   { id: "rose", name: "Rose" },
   { id: "moss", name: "Moss" },
   { id: "graphite", name: "Graphite" },
+  { id: "peach", name: "Peach" },
+  { id: "butter", name: "Butter" },
+  { id: "periwinkle", name: "Periwinkle" },
+  { id: "mint", name: "Mint" },
 ];
 
 export const DEFAULT_ACCENT = "sage";

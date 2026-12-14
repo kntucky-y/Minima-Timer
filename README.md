@@ -39,8 +39,8 @@ in your browser, so a reload picks up right where you left off.
   their time left, and a dot marks a mode with a paused timer
 - **Today and this week.** Focused time, finished rounds and tasks done for today, a bar chart
   of the last seven days, and a streak once you focus on more than one day in a row
-- **Timer colors.** Six muted palettes (Sage, Mist, Lilac, Rose, Moss and Graphite), each
-  checked for WCAG AA contrast in both themes
+- **Timer colors.** Ten muted palettes (Sage, Mist, Lilac, Rose, Moss, Graphite, Peach, Butter,
+  Periwinkle and Mint), each checked for WCAG AA contrast in both themes
 - **A smooth dial on any device.** The ring starts full and drains clockwise from 12 o'clock.
   It is painted with `requestAnimationFrame` and skips repaints too small to see, so slow
   phones stay smooth
