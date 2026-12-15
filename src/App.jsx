@@ -18,6 +18,7 @@ import TodayCard from "./components/TodayCard";
 import SoundPicker from "./components/SoundPicker";
 import ThemeToggle from "./components/ThemeToggle";
 import Toast from "./components/Toast";
+import AlarmDialog from "./components/AlarmDialog";
 import { GitHubIcon, SkipIcon } from "./components/Icons";
 import "./App.css";
 
@@ -164,6 +165,7 @@ export default function App() {
   });
   const [bell] = useState(createBellSound);
   const [toast, setToast] = useState(null);
+  const [alarm, setAlarm] = useState(null);
   // Bumped whenever something finishes, to replay the dial's burst.
   const [burst, setBurst] = useState(0);
   const [stats, setStats] = usePersistentState("minima:stats", emptyStats, sanitizeStats);
@@ -245,10 +247,15 @@ export default function App() {
     // and don't start the next phase without them either.
     const away = lateMs > AWAY_MS;
     if (!away) setBurst((n) => n + 1);
-    try {
-      if (settings.sound && !away) bell.playSound(settings.alarmSound);
-    } catch (error) {
-      console.warn("Could not play notification sound:", error);
+    if (settings.sound && !away) {
+      const message = session.mode === "task"
+        ? "Your task timer is complete."
+        : session.kind === "focus"
+          ? "Your focus session is complete."
+          : session.kind === "short" || session.kind === "long"
+            ? "Your break is over."
+            : "Your timer is complete.";
+      setAlarm({ id: ++toastSeq, message });
     }
 
     if (session.mode === "task") {
@@ -304,6 +311,16 @@ export default function App() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [timer]);
+
+  useEffect(() => {
+    if (!alarm) return undefined;
+    try {
+      return bell.loopSound(settings.alarmSound);
+    } catch (error) {
+      console.warn("Could not play alarm sound:", error);
+      return undefined;
+    }
+  }, [alarm, bell, settings.alarmSound]);
 
   const selectMode = (mode) => {
     setSettings((s) => ({ ...s, mode }));
@@ -565,6 +582,7 @@ export default function App() {
       </footer>
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <AlarmDialog message={alarm?.message} onStop={() => setAlarm(null)} />
     </div>
   );
 }

@@ -1061,6 +1061,119 @@
 
 /* ---------- Toast ---------- */
 
+.alarm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--s5);
+  background: color-mix(in srgb, var(--text) 34%, transparent);
+  backdrop-filter: blur(8px);
+  animation: alarm-backdrop-in 220ms ease-out;
+}
+
+.alarm-dialog {
+  width: min(100%, 380px);
+  padding: var(--s7) var(--s6) var(--s6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  text-align: center;
+  animation: alarm-dialog-in 320ms var(--ease);
+}
+
+.alarm-dialog__mark {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: var(--s4);
+}
+
+.alarm-dialog__mark span {
+  width: 5px;
+  height: 20px;
+  border-radius: 99px;
+  background: var(--accent);
+  animation: alarm-wave 900ms ease-in-out infinite alternate;
+}
+
+.alarm-dialog__mark span:nth-child(2) {
+  height: 36px;
+  animation-delay: 180ms;
+}
+
+.alarm-dialog__mark span:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+.alarm-dialog__eyebrow {
+  margin: 0 0 var(--s2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.alarm-dialog h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.8rem, 8vw, 2.25rem);
+  letter-spacing: -0.045em;
+}
+
+.alarm-dialog__message {
+  margin: var(--s3) 0 var(--s6);
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.alarm-dialog__stop {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 var(--s4);
+  border-radius: var(--r-md);
+  background: var(--accent-fill);
+  color: var(--on-fill);
+  font: inherit;
+  font-weight: 650;
+  transition: transform 180ms var(--ease), filter 180ms var(--ease);
+}
+
+.alarm-dialog__stop:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.alarm-dialog__stop:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@keyframes alarm-backdrop-in {
+  from { opacity: 0; }
+}
+
+@keyframes alarm-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
+
+@keyframes alarm-wave {
+  to { transform: scaleY(0.45); opacity: 0.65; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm-backdrop,
+  .alarm-dialog,
+  .alarm-dialog__mark span {
+    animation: none;
+  }
+}
+
 .toast-region {
   position: fixed;
   left: 0;
