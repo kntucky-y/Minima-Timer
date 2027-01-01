@@ -98,4 +98,7 @@ src/components/        Dial, Controls, ModeSwitch, TaskPanel, TodayCard and frie
 
 ## License
 
-[MIT](LICENSE) © 2026 Kent Jester Gatchalian
+minima-timer is open source under the [MIT License](LICENSE). You may use, change and share it, as
+long as you keep the copyright notice.
+
+© 2025-2027 Kent Jester Gatchalian
