@@ -94,8 +94,11 @@ src/components/        Dial, Controls, ModeSwitch, TaskPanel, TodayCard and frie
 
 <a href="https://github.com/kntucky-y"><img src="https://github.com/kntucky-y.png?size=128" width="64" height="64" alt="kntucky-y on GitHub" /></a>
 
-**Kent Jester Gatchalian** ([@kntucky-y](https://github.com/kntucky-y))
+**[kntucky-y](https://github.com/kntucky-y)**
 
 ## License
 
-[MIT](LICENSE) © 2026 Kent Jester Gatchalian
+minima-timer is open source under the [MIT License](LICENSE). You may use, change and share it, as
+long as you keep the copyright notice.
+
+© 2025-2027 kntucky-y
